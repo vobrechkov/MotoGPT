@@ -4,10 +4,8 @@
   "type": "module",
   "description": "MotoGPT Apps SDK UI demo for vehicle search and reservations",
   "scripts": {
-    "start": "node src/server.js",
-    "dev": "node --watch src/server.js",
-    "build:ui": "node scripts/build-ui.mjs",
-    "build": "npm run build:ui"
+    "build:app": "node scripts/build.mjs",
+    "build": "npm run build:app"
   },
   "dependencies": {
     "@modelcontextprotocol/sdk": "^0.6.0",

@@ -1,15 +1,25 @@
+using System.ComponentModel;
+using System.Text.Json;
+using System.Text.Json.Nodes;
+using ModelContextProtocol.Protocol;
 using ModelContextProtocol.Server;
 using MotoGPT.Vehicles.Mcp.Models;
-using System.ComponentModel;
-using System.Text;
 
 namespace MotoGPT.Vehicles.Mcp.Tools;
 
 [McpServerToolType]
 public sealed class VehicleTools
 {
+    public static JsonSerializerOptions SerializerOptions { get; } = new(JsonSerializerDefaults.Web)
+    {
+        PropertyNamingPolicy = JsonNamingPolicy.CamelCase,
+        PropertyNameCaseInsensitive = true
+    };
+
+    private const string WidgetTemplateUri = WidgetResourceProvider.WidgetTemplateUri;
+
     [McpServerTool(Name = "search-vehicles"), Description("Search for available motorcycles and vehicles for test drives. Returns a list of vehicles matching the criteria.")]
-    public static async Task<string> SearchVehicles(
+    public static async Task<CallToolResult> SearchVehicles(
         VehiclesApiClient apiClient,
         [Description("Vehicle category to filter by")] VehicleCategory? category = null,
         [Description("Minimum daily rental rate in dollars")] decimal? minDailyRate = null,
@@ -31,14 +41,33 @@ public sealed class VehicleTools
 
         if (!result.IsSuccess || result.Data is null)
         {
-            return $"Failed to search vehicles: {result.ErrorMessage ?? "Unknown error"}";
+            return ErrorResult($"Failed to search vehicles: {result.ErrorMessage ?? "Unknown error"}", "Searching vehicles", "Vehicle results");
         }
 
-        return FormatSearchResult(result.Data);
+        var summary = $"Found {result.Data.TotalCount} vehicles. Showing page {result.Data.Page} of {result.Data.TotalPages}.";
+        var structured = new
+        {
+            vehicles = result.Data.Items.Select(ToVehicleDto).ToList(),
+            totalCount = result.Data.TotalCount,
+            page = result.Data.Page,
+            totalPages = result.Data.TotalPages,
+            query = new { category, minDailyRate, maxDailyRate, make, location },
+            message = summary
+        };
+
+        return new CallToolResult
+        {
+            Content =
+            [
+                new TextContentBlock { Text = summary, Meta = WidgetMeta("Searching vehicles", "Vehicle results") }
+            ],
+            StructuredContent = JsonSerializer.SerializeToNode(structured, SerializerOptions),
+            Meta = WidgetMeta("Searching vehicles", "Vehicle results")
+        };
     }
 
     [McpServerTool(Name = "get-vehicle-details"), Description("Get detailed specifications and information about a specific vehicle by ID")]
-    public static async Task<string> GetVehicleDetails(
+    public static async Task<CallToolResult> GetVehicleDetails(
         VehiclesApiClient apiClient,
         [Description("The unique ID of the vehicle")] int vehicleId,
         CancellationToken cancellationToken = default)
@@ -47,14 +76,25 @@ public sealed class VehicleTools
 
         if (!result.IsSuccess || result.Data is null)
         {
-            return result.ErrorMessage ?? $"Vehicle with ID {vehicleId} not found.";
+            return ErrorResult(result.ErrorMessage ?? $"Vehicle with ID {vehicleId} not found.", "Fetching vehicle details", "Vehicle details");
         }
 
-        return FormatVehicleDetails(result.Data);
+        var details = result.Data;
+        var title = $"{details.Year} {details.Make} {details.Model}";
+
+        return new CallToolResult
+        {
+            Content =
+            [
+                new TextContentBlock { Text = title }
+            ],
+            StructuredContent = JsonSerializer.SerializeToNode(details, SerializerOptions),
+            Meta = WidgetMeta("Fetching vehicle details", "Vehicle details")
+        };
     }
 
     [McpServerTool(Name = "create-reservation"), Description("Create a test drive reservation for a vehicle. Books the vehicle for the specified dates.")]
-    public static async Task<string> CreateReservation(
+    public static async Task<CallToolResult> CreateReservation(
         VehiclesApiClient apiClient,
         [Description("ID of the vehicle to reserve")] int vehicleId,
         [Description("Customer full name")] string customerName,
@@ -66,12 +106,12 @@ public sealed class VehicleTools
     {
         if (!DateOnly.TryParse(startDate, out var parsedStart))
         {
-            return "Invalid startDate. Use YYYY-MM-DD.";
+            return ErrorResult("Invalid startDate. Use YYYY-MM-DD.", "Submitting reservation", "Reservation failed");
         }
 
         if (!DateOnly.TryParse(endDate, out var parsedEnd))
         {
-            return "Invalid endDate. Use YYYY-MM-DD.";
+            return ErrorResult("Invalid endDate. Use YYYY-MM-DD.", "Submitting reservation", "Reservation failed");
         }
 
         var request = new CreateReservationRequest
@@ -87,78 +127,57 @@ public sealed class VehicleTools
         var result = await apiClient.CreateReservationAsync(request, cancellationToken);
         if (!result.IsSuccess || result.Data is null)
         {
-            return $"Failed to create reservation: {result.ErrorMessage ?? "Unknown error"}";
+            return ErrorResult($"Failed to create reservation: {result.ErrorMessage ?? "Unknown error"}", "Submitting reservation", "Reservation failed");
         }
 
-        return FormatReservationConfirmation(result.Data);
-    }
-
-    private static string FormatSearchResult(VehicleSearchResponse response)
-    {
-        var builder = new StringBuilder();
-        builder.AppendLine($"Found {response.TotalCount} vehicles. Showing page {response.Page} of {response.TotalPages}.");
-        builder.AppendLine();
-
-        foreach (var vehicle in response.Items)
+        var message = $"Reservation #{result.Data.Id} confirmed for {result.Data.VehicleName}";
+        return new CallToolResult
         {
-            builder.AppendLine($"🏍️ {vehicle.Year} {vehicle.Make} {vehicle.Model}");
-            builder.AppendLine($"   Category: {vehicle.Category} | Engine: {vehicle.EngineSize}cc | Color: {vehicle.Color}");
-            builder.AppendLine($"   Daily Rate: ${vehicle.DailyRate} | Location: {vehicle.Location}");
-            builder.AppendLine($"   Available: {(vehicle.IsAvailable ? "✅ Yes" : "❌ No")}");
-            builder.AppendLine($"   ID: {vehicle.Id}");
-
-            if (!string.IsNullOrWhiteSpace(vehicle.Description))
+            Content =
+            [
+                new TextContentBlock { Text = message, Meta = WidgetMeta("Submitting reservation", "Reservation confirmed") }
+            ],
+            StructuredContent = JsonSerializer.SerializeToNode(new
             {
-                builder.AppendLine($"   {vehicle.Description}");
-            }
-
-            builder.AppendLine();
-        }
-
-        return builder.ToString().TrimEnd();
+                reservation = result.Data,
+                message
+            }, SerializerOptions),
+            Meta = WidgetMeta("Submitting reservation", "Reservation confirmed")
+        };
     }
 
-    private static string FormatVehicleDetails(VehicleDetail vehicle)
+    private static JsonObject WidgetMeta(string invoking, string invoked) => new()
     {
-        var builder = new StringBuilder();
-        builder.AppendLine($"🏍️ {vehicle.Year} {vehicle.Make} {vehicle.Model}");
-        builder.AppendLine();
-        builder.AppendLine("📋 Specifications:");
-        builder.AppendLine($"   VIN: {vehicle.Vin}");
-        builder.AppendLine($"   Category: {vehicle.Category}");
-        builder.AppendLine($"   Engine Size: {vehicle.EngineSize}cc");
-        builder.AppendLine($"   Fuel Type: {vehicle.FuelType}");
-        builder.AppendLine($"   Transmission: {vehicle.Transmission}");
-        builder.AppendLine($"   Color: {vehicle.Color}");
-        builder.AppendLine();
-        builder.AppendLine("💰 Pricing & Availability:");
-        builder.AppendLine($"   Daily Rate: ${vehicle.DailyRate}");
-        builder.AppendLine($"   Available: {(vehicle.IsAvailable ? "✅ Yes" : "❌ No")}");
-        builder.AppendLine($"   Location: {vehicle.Location}");
-        builder.AppendLine();
-        builder.AppendLine("📝 Description:");
-        builder.Append(vehicle.Description ?? "No description available.");
+        ["openai/outputTemplate"] = WidgetTemplateUri,
+        ["openai/toolInvocation/invoking"] = invoking,
+        ["openai/toolInvocation/invoked"] = invoked,
+        ["openai/widgetAccessible"] = true,
+    };
 
-        return builder.ToString();
-    }
+    private static JsonNode ToVehicleDto(VehicleSummary vehicle) =>
+        JsonSerializer.SerializeToNode(new
+        {
+            vehicle.Id,
+            vehicle.Year,
+            vehicle.Make,
+            vehicle.Model,
+            vehicle.Category,
+            vehicle.EngineSize,
+            vehicle.DailyRate,
+            vehicle.Color,
+            vehicle.Location,
+            vehicle.ImageUrl,
+            vehicle.Description,
+            vehicle.IsAvailable
+        }, SerializerOptions)!;
 
-    private static string FormatReservationConfirmation(ReservationResponse reservation)
+    private static CallToolResult ErrorResult(string message, string invoking, string invoked) => new()
     {
-        var builder = new StringBuilder();
-        builder.AppendLine("✅ Reservation created successfully!");
-        builder.AppendLine();
-        builder.AppendLine("📋 Reservation Details:");
-        builder.AppendLine($"   Reservation ID: {reservation.Id}");
-        builder.AppendLine($"   Vehicle: {reservation.VehicleName}");
-        builder.AppendLine($"   Customer: {reservation.CustomerName}");
-        builder.AppendLine($"   Email: {reservation.CustomerEmail}");
-        builder.AppendLine($"   Phone: {reservation.CustomerPhone}");
-        builder.AppendLine($"   Dates: {reservation.StartDate:yyyy-MM-dd} to {reservation.EndDate:yyyy-MM-dd}");
-        builder.AppendLine($"   Total Cost: ${reservation.TotalCost}");
-        builder.AppendLine($"   Status: {reservation.Status}");
-        builder.AppendLine();
-        builder.Append($"Please save your reservation ID: {reservation.Id}");
-
-        return builder.ToString();
-    }
+        Content =
+        [
+            new TextContentBlock { Text = message, Meta = WidgetMeta(invoking, invoked) }
+        ],
+        IsError = true,
+        Meta = WidgetMeta(invoking, invoked)
+    };
 }

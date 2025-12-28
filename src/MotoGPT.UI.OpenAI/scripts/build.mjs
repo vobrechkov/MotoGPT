@@ -3,7 +3,7 @@ import fs from "node:fs";
 import path from "node:path";
 
 const projectRoot = path.resolve(path.dirname(new URL(import.meta.url).pathname), "..");
-const entry = path.join(projectRoot, "src/ui/index.tsx");
+const entry = path.join(projectRoot, "src/index.tsx");
 const assetsDir = path.join(projectRoot, "assets");
 const bundlePath = path.join(assetsDir, "vehicle-widget.js");
 const htmlPath = path.join(assetsDir, "vehicle-widget.html");

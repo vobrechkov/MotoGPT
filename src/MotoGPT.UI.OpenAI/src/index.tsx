@@ -6,7 +6,6 @@ import { Image } from "@openai/apps-sdk-ui/components/Image";
 import { Input } from "@openai/apps-sdk-ui/components/Input";
 import { Select } from "@openai/apps-sdk-ui/components/Select";
 import { ShimmerText } from "@openai/apps-sdk-ui/components/ShimmerText";
-import { TextLink } from "@openai/apps-sdk-ui/components/TextLink";
 import { useOpenAiGlobal } from "./use-openai-global";
 import { useWidgetState } from "./use-widget-state";
 import type { UnknownObject } from "./types";
@@ -76,16 +75,16 @@ type WidgetState = {
   lastReservation?: Reservation | null;
 };
 
-function formatMoney(value?: number) {
+function formatMoney(value?: number, locale?: string) {
   if (value == null || Number.isNaN(value)) return "—";
-  return `$${value.toLocaleString(undefined, { minimumFractionDigits: 0 })}`;
+  return `$${value.toLocaleString(locale || undefined, { minimumFractionDigits: 0 })}`;
 }
 
-function formatDate(value?: string) {
+function formatDate(value?: string, locale?: string) {
   if (!value) return "—";
   const date = new Date(value);
   if (Number.isNaN(date.getTime())) return value;
-  return date.toLocaleDateString(undefined, { month: "short", day: "numeric", year: "numeric" });
+  return date.toLocaleDateString(locale || undefined, { month: "short", day: "numeric", year: "numeric" });
 }
 
 function VehicleCard({ vehicle, selected, onSelect }: { vehicle: Vehicle; selected: boolean; onSelect: (id: number) => void }) {
@@ -102,10 +101,10 @@ function VehicleCard({ vehicle, selected, onSelect }: { vehicle: Vehicle; select
         <div className="price">{formatMoney(vehicle.dailyRate)}/day</div>
       </div>
       <div className="meta-row">
-        <span className={`badge ${vehicle.isAvailable ? "available" : "unavailable"}`}>{ribbon}</span>
-        {vehicle.location ? <span className="meta-pill">{vehicle.location}</span> : null}
-        {vehicle.engineSize ? <span className="meta-pill">{vehicle.engineSize}cc</span> : null}
-        {vehicle.color ? <span className="meta-pill">{vehicle.color}</span> : null}
+        <Badge color={vehicle.isAvailable ? "success" : "danger"} variant="soft">{ribbon}</Badge>
+        {vehicle.location ? <Badge variant="soft">{vehicle.location}</Badge> : null}
+        {vehicle.engineSize ? <Badge variant="soft">{vehicle.engineSize}cc</Badge> : null}
+        {vehicle.color ? <Badge variant="soft">{vehicle.color}</Badge> : null}
       </div>
       <div>
         <Image
@@ -136,6 +135,10 @@ function ReservationSummary({ reservation }: { reservation: Reservation }) {
 
 function App() {
   const toolOutput = useOpenAiGlobal("toolOutput") as ToolPayload | null;
+  const theme = useOpenAiGlobal("theme"); // "light" | "dark"
+  const displayMode = useOpenAiGlobal("displayMode"); // "inline" | "fullscreen" | "pip"
+  const locale = useOpenAiGlobal("locale"); // e.g., "en-US"
+
   const [widgetState, setWidgetState] = useWidgetState<WidgetState>(() => ({
     vehicles: [],
     query: null,
@@ -147,6 +150,16 @@ function App() {
   const [status, setStatus] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
+
+  // Apply theme and display mode to root element
+  useEffect(() => {
+    if (theme) {
+      document.documentElement.setAttribute('data-theme', theme);
+    }
+    if (displayMode) {
+      document.documentElement.setAttribute('data-display-mode', displayMode);
+    }
+  }, [theme, displayMode]);
 
   useEffect(() => {
     if (!toolOutput) return;
@@ -248,20 +261,12 @@ function App() {
     }
   };
 
-  return (
-    <div className="app-shell">
-      <div className="hero">
-        <div style={{ display: "flex", justifyContent: "space-between", gap: 12, alignItems: "center", flexWrap: "wrap" }}>
-          <div>
-            <p className="kicker">MotoGPT Demo</p>
-            <h1>Find a ride. See specs. Reserve in-chat.</h1>
-            <p>Built with the OpenAI Apps SDK UI toolkit. Tailored for showcasing vehicle search and on-the-spot reservations.</p>
-          </div>
-          <Badge color="success" variant="soft">UI-ready tool response</Badge>
-        </div>
-      </div>
+  // Optimize layout based on display mode
+  const isCompact = displayMode === "inline" || displayMode === "pip";
 
-      <div className="layout">
+  return (
+    <div className={`app-shell ${isCompact ? "compact" : ""}`}>
+      <div className={`layout ${isCompact ? "single-column" : ""}`}>
         <section className="panel">
           <div className="panel-header">
             <h2>Available Vehicles</h2>
@@ -403,10 +408,6 @@ function App() {
           </div>
         </section>
       </div>
-
-      <p className="muted small-note">
-        Need visuals? Add images to your API responses (`imageUrl`) and they appear inline. You can also link to your own web UI via <TextLink href="https://developers.openai.com/apps-sdk">OpenAI Apps SDK</TextLink> components.
-      </p>
     </div>
   );
 }

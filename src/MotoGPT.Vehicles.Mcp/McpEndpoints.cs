@@ -92,7 +92,7 @@ public static class McpEndpoints
 
     private static void ApplyCors(HttpResponse response)
     {
-        response.Headers.AccessControlAllowOrigin = "*";
+        response.Headers.AccessControlAllowOrigin = "https://web-sandbox.oaiusercontent.com";
         response.Headers.AccessControlAllowMethods = "GET, POST, OPTIONS";
         response.Headers.AccessControlAllowHeaders = "content-type";
     }

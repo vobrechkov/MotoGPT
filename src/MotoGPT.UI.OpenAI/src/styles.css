@@ -1,20 +1,14 @@
 @import "@openai/apps-sdk-ui/css";
 
-:root {
-  color-scheme: light;
-}
-
 * {
   box-sizing: border-box;
 }
 
 body {
   margin: 0;
-  font-family: var(--font-sans, "Inter", system-ui, -apple-system, "Segoe UI", sans-serif);
-  background: radial-gradient(circle at 10% 20%, #eef2ff 0, #ffffff 40%),
-    radial-gradient(circle at 90% 15%, #f8fafc 0, #ffffff 45%),
-    linear-gradient(135deg, #f8fafc 0, #ffffff 60%, #f7f9fb 100%);
-  color: var(--color-text, #0f172a);
+  font-family: var(--font-sans);
+  background: var(--color-surface);
+  color: var(--color-text);
 }
 
 .app-shell {
@@ -25,31 +19,15 @@ body {
   padding: 24px;
 }
 
-.hero {
-  background: linear-gradient(120deg, #0f172a 0%, #0b2f55 40%, #052e56 100%);
-  color: #e2e8f0;
-  border-radius: 20px;
-  padding: 20px 24px;
-  box-shadow: 0 20px 60px rgba(10, 37, 64, 0.3);
-}
-
-.hero h1 {
-  margin: 0;
-  font-size: 28px;
-  font-weight: 700;
-  letter-spacing: -0.02em;
-}
-
-.hero p {
-  margin: 6px 0 0 0;
-  color: rgba(226, 232, 240, 0.85);
-}
-
 .layout {
   display: grid;
   grid-template-columns: 2fr 1.1fr;
   gap: 20px;
   align-items: start;
+}
+
+.layout.single-column {
+  grid-template-columns: 1fr;
 }
 
 @media (max-width: 1100px) {
@@ -58,11 +36,29 @@ body {
   }
 }
 
+/* Compact mode for inline/PiP display */
+.app-shell.compact {
+  padding: 12px;
+  gap: 12px;
+}
+
+.app-shell.compact .panel {
+  border-radius: var(--radius-md);
+}
+
+.app-shell.compact .panel-header {
+  padding: 12px;
+}
+
+.app-shell.compact .panel-body {
+  padding: 12px;
+}
+
 .panel {
-  background: var(--color-surface-elevated, #ffffff);
-  border: 1px solid var(--color-border-soft, #e2e8f0);
-  border-radius: 18px;
-  box-shadow: 0 12px 40px rgba(15, 23, 42, 0.08);
+  background: var(--color-surface-elevated);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-lg);
 }
 
 .panel-header {
@@ -71,15 +67,14 @@ body {
   justify-content: space-between;
   align-items: center;
   gap: 12px;
-  border-bottom: 1px solid var(--color-border-subtle, #e2e8f0);
+  border-bottom: 1px solid var(--color-border);
 }
 
 .panel-header h2 {
   margin: 0;
-  font-size: 18px;
+  font-size: var(--font-size-lg);
   font-weight: 700;
-  letter-spacing: -0.01em;
-  color: var(--color-text, #0f172a);
+  color: var(--color-text);
 }
 
 .panel-body {
@@ -93,26 +88,27 @@ body {
 }
 
 .vehicle-card {
-  background: linear-gradient(145deg, rgba(255, 255, 255, 0.96), rgba(249, 250, 251, 0.9));
-  border: 1px solid var(--color-border-soft, #e2e8f0);
-  border-radius: 16px;
+  background: var(--color-surface-elevated);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
   padding: 12px;
   display: flex;
   flex-direction: column;
   gap: 10px;
-  box-shadow: 0 10px 25px rgba(15, 23, 42, 0.08);
+  box-shadow: var(--shadow-md);
   transition: transform 150ms ease, box-shadow 150ms ease, border-color 150ms ease;
+  cursor: pointer;
 }
 
 .vehicle-card:hover {
-  transform: translateY(-4px);
-  border-color: var(--color-border-primary, #cbd5e1);
-  box-shadow: 0 16px 45px rgba(15, 23, 42, 0.14);
+  transform: translateY(-2px);
+  border-color: var(--color-border-hover);
+  box-shadow: var(--shadow-lg);
 }
 
 .vehicle-card.selected {
-  border-color: #2563eb;
-  box-shadow: 0 18px 50px rgba(37, 99, 235, 0.18);
+  border-color: var(--color-primary);
+  box-shadow: var(--shadow-xl);
 }
 
 .vehicle-card .title {
@@ -124,63 +120,28 @@ body {
 
 .vehicle-card h3 {
   margin: 0;
-  font-size: 17px;
+  font-size: var(--font-size-md);
   font-weight: 700;
-  color: var(--color-text, #0f172a);
+  color: var(--color-text);
 }
 
 .vehicle-card .price {
   font-weight: 700;
-  color: #0f172a;
+  color: var(--color-text);
 }
 
 .meta-row {
   display: flex;
   flex-wrap: wrap;
   gap: 8px;
-  color: var(--color-text-secondary, #475569);
-  font-size: 13px;
-}
-
-.meta-pill {
-  background: #eef2ff;
-  border: 1px solid #e0e7ff;
-  color: #1e3a8a;
-  border-radius: 999px;
-  padding: 4px 10px;
-  font-weight: 600;
-  letter-spacing: -0.01em;
+  color: var(--color-text-secondary);
+  font-size: var(--font-size-sm);
 }
 
 .description {
-  color: var(--color-text-secondary, #475569);
-  font-size: 13px;
+  color: var(--color-text-secondary);
+  font-size: var(--font-size-sm);
   line-height: 1.5;
-}
-
-.badge {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  padding: 4px 8px;
-  border-radius: 10px;
-  font-size: 12px;
-  font-weight: 600;
-  background: #ecfeff;
-  border: 1px solid #cffafe;
-  color: #0f172a;
-}
-
-.badge.available {
-  background: #ecfdf3;
-  border-color: #bbf7d0;
-  color: #166534;
-}
-
-.badge.unavailable {
-  background: #fef2f2;
-  border-color: #fee2e2;
-  color: #b91c1c;
 }
 
 .form {
@@ -197,34 +158,35 @@ body {
 
 .field label {
   font-weight: 600;
-  font-size: 13px;
-  color: var(--color-text, #0f172a);
+  font-size: var(--font-size-sm);
+  color: var(--color-text);
 }
 
 .helper {
-  font-size: 12px;
-  color: var(--color-text-secondary, #475569);
+  font-size: var(--font-size-xs);
+  color: var(--color-text-secondary);
 }
 
 .kicker {
   text-transform: uppercase;
   font-weight: 700;
   letter-spacing: 0.08em;
-  font-size: 11px;
-  color: #0ea5e9;
+  font-size: var(--font-size-xs);
+  color: var(--color-primary);
 }
 
 .status-card {
-  background: linear-gradient(135deg, #0f172a, #0b3b61);
-  color: #e2e8f0;
-  border-radius: 14px;
+  background: var(--color-surface-elevated);
+  color: var(--color-text);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
   padding: 12px 14px;
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.06), 0 20px 40px rgba(5, 46, 86, 0.35);
+  box-shadow: var(--shadow-md);
 }
 
 .status-card strong {
   display: block;
-  font-size: 14px;
+  font-size: var(--font-size-md);
   margin-bottom: 4px;
 }
 
@@ -244,18 +206,18 @@ body {
 
 .input-inline input,
 .input-inline select {
-  border: 1px solid var(--color-border-soft, #e2e8f0);
-  border-radius: 10px;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
   padding: 8px 10px;
-  font-size: 13px;
-  background: #ffffff;
+  font-size: var(--font-size-sm);
+  background: var(--color-surface);
 }
 
 .muted {
-  color: var(--color-text-secondary, #475569);
+  color: var(--color-text-secondary);
 }
 
 .small-note {
-  font-size: 12px;
-  color: #334155;
+  font-size: var(--font-size-xs);
+  color: var(--color-text-secondary);
 }

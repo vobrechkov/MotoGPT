@@ -4,11 +4,9 @@ using MotoGPT.Vehicles.Api.Features.Reservations;
 
 namespace MotoGPT.Vehicles.Api.Infrastructure.Data;
 
-public class ApplicationDbContext : DbContext
+public class ApplicationDbContext(DbContextOptions<ApplicationDbContext> options)
+    : DbContext(options)
 {
-    public ApplicationDbContext(DbContextOptions<ApplicationDbContext> options)
-        : base(options) { }
-
     public DbSet<Vehicle> Vehicles => Set<Vehicle>();
     public DbSet<Reservation> Reservations => Set<Reservation>();
 

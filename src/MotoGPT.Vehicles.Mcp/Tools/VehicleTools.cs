@@ -41,7 +41,7 @@ public sealed class VehicleTools
 
         if (!result.IsSuccess || result.Data is null)
         {
-            return ErrorResult($"Failed to search vehicles: {result.ErrorMessage ?? "Unknown error"}", "Searching vehicles", "Vehicle results");
+            return ErrorResult($"Failed to search vehicles: {result.ErrorMessage ?? "Unknown error"}", "Searching vehicles", "Vehicle results", readOnly: true);
         }
 
         var summary = $"Found {result.Data.TotalCount} vehicles. Showing page {result.Data.Page} of {result.Data.TotalPages}.";
@@ -59,10 +59,10 @@ public sealed class VehicleTools
         {
             Content =
             [
-                new TextContentBlock { Text = summary, Meta = WidgetMeta("Searching vehicles", "Vehicle results") }
+                new TextContentBlock { Text = summary, Meta = WidgetMeta("Searching vehicles", "Vehicle results", readOnly: true) }
             ],
             StructuredContent = JsonSerializer.SerializeToNode(structured, SerializerOptions),
-            Meta = WidgetMeta("Searching vehicles", "Vehicle results")
+            Meta = WidgetMeta("Searching vehicles", "Vehicle results", readOnly: true)
         };
     }
 
@@ -76,7 +76,7 @@ public sealed class VehicleTools
 
         if (!result.IsSuccess || result.Data is null)
         {
-            return ErrorResult(result.ErrorMessage ?? $"Vehicle with ID {vehicleId} not found.", "Fetching vehicle details", "Vehicle details");
+            return ErrorResult(result.ErrorMessage ?? $"Vehicle with ID {vehicleId} not found.", "Fetching vehicle details", "Vehicle details", readOnly: true);
         }
 
         var details = result.Data;
@@ -89,7 +89,7 @@ public sealed class VehicleTools
                 new TextContentBlock { Text = title }
             ],
             StructuredContent = JsonSerializer.SerializeToNode(details, SerializerOptions),
-            Meta = WidgetMeta("Fetching vehicle details", "Vehicle details")
+            Meta = WidgetMeta("Fetching vehicle details", "Vehicle details", readOnly: true)
         };
     }
 
@@ -106,12 +106,12 @@ public sealed class VehicleTools
     {
         if (!DateOnly.TryParse(startDate, out var parsedStart))
         {
-            return ErrorResult("Invalid startDate. Use YYYY-MM-DD.", "Submitting reservation", "Reservation failed");
+            return ErrorResult("Invalid startDate. Use YYYY-MM-DD.", "Submitting reservation", "Reservation failed", destructive: true);
         }
 
         if (!DateOnly.TryParse(endDate, out var parsedEnd))
         {
-            return ErrorResult("Invalid endDate. Use YYYY-MM-DD.", "Submitting reservation", "Reservation failed");
+            return ErrorResult("Invalid endDate. Use YYYY-MM-DD.", "Submitting reservation", "Reservation failed", destructive: true);
         }
 
         var request = new CreateReservationRequest
@@ -127,7 +127,7 @@ public sealed class VehicleTools
         var result = await apiClient.CreateReservationAsync(request, cancellationToken);
         if (!result.IsSuccess || result.Data is null)
         {
-            return ErrorResult($"Failed to create reservation: {result.ErrorMessage ?? "Unknown error"}", "Submitting reservation", "Reservation failed");
+            return ErrorResult($"Failed to create reservation: {result.ErrorMessage ?? "Unknown error"}", "Submitting reservation", "Reservation failed", destructive: true);
         }
 
         var message = $"Reservation #{result.Data.Id} confirmed for {result.Data.VehicleName}";
@@ -135,23 +135,26 @@ public sealed class VehicleTools
         {
             Content =
             [
-                new TextContentBlock { Text = message, Meta = WidgetMeta("Submitting reservation", "Reservation confirmed") }
+                new TextContentBlock { Text = message, Meta = WidgetMeta("Submitting reservation", "Reservation confirmed", destructive: true) }
             ],
             StructuredContent = JsonSerializer.SerializeToNode(new
             {
                 reservation = result.Data,
                 message
             }, SerializerOptions),
-            Meta = WidgetMeta("Submitting reservation", "Reservation confirmed")
+            Meta = WidgetMeta("Submitting reservation", "Reservation confirmed", destructive: true)
         };
     }
 
-    private static JsonObject WidgetMeta(string invoking, string invoked) => new()
+    private static JsonObject WidgetMeta(string invoking, string invoked, bool readOnly = false, bool destructive = false, bool openWorld = false) => new()
     {
         ["openai/outputTemplate"] = WidgetTemplateUri,
         ["openai/toolInvocation/invoking"] = invoking,
         ["openai/toolInvocation/invoked"] = invoked,
         ["openai/widgetAccessible"] = true,
+        ["readOnlyHint"] = readOnly,
+        ["destructiveHint"] = destructive,
+        ["openWorldHint"] = openWorld,
     };
 
     private static JsonNode ToVehicleDto(VehicleSummary vehicle) =>
@@ -171,13 +174,13 @@ public sealed class VehicleTools
             vehicle.IsAvailable
         }, SerializerOptions)!;
 
-    private static CallToolResult ErrorResult(string message, string invoking, string invoked) => new()
+    private static CallToolResult ErrorResult(string message, string invoking, string invoked, bool readOnly = false, bool destructive = false, bool openWorld = false) => new()
     {
         Content =
         [
-            new TextContentBlock { Text = message, Meta = WidgetMeta(invoking, invoked) }
+            new TextContentBlock { Text = message, Meta = WidgetMeta(invoking, invoked, readOnly, destructive, openWorld) }
         ],
         IsError = true,
-        Meta = WidgetMeta(invoking, invoked)
+        Meta = WidgetMeta(invoking, invoked, readOnly, destructive, openWorld)
     };
 }

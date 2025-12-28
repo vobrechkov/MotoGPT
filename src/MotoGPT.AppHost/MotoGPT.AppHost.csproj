@@ -1,0 +1,21 @@
+<Project Sdk="Aspire.AppHost.Sdk/13.1.0">
+
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net10.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <UserSecretsId>d55e7e67-14bb-4280-99a9-8d0e731bd1c8</UserSecretsId>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Aspire.Hosting.PostgreSQL" Version="13.1.0" />
+    <PackageReference Include="Aspire.Hosting.NodeJs" Version="9.5.2" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="../MotoGPT.Vehicles.Mcp/MotoGPT.Vehicles.Mcp.csproj" />
+    <ProjectReference Include="..\MotoGPT.Vehicles.Api\MotoGPT.Vehicles.Api.csproj" />
+  </ItemGroup>
+
+</Project>

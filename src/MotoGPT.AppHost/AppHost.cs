@@ -15,12 +15,4 @@ var vehiclesMcp = builder.AddProject<Projects.MotoGPT_Vehicles_Mcp>("vehicles-mc
     .WithExternalHttpEndpoints()
     .WithReference(vehiclesApi).WaitFor(vehiclesApi);
 
-// Add OpenAI Apps SDK Node.js MCP server
-var openaiUI = builder.AddNpmApp("openai-ui", "../MotoGPT.UI.OpenAI")
-    .WithHttpEndpoint(env: "PORT")
-    .WithExternalHttpEndpoints()
-    .WithReference(vehiclesApi).WaitFor(vehiclesApi)
-    .WithEnvironment("API_BASE_URL", vehiclesApi.GetEndpoint("http"))
-    .WithEnvironment("VEHICLES_MCP_URL", vehiclesMcp.GetEndpoint("http"));
-
 builder.Build().Run();

@@ -30,7 +30,7 @@ public static class VehicleEndpoints
 
     static async Task<Results<Ok<PagedResult<VehicleDto>>, BadRequest<string>>> SearchVehicles(
         [AsParameters] VehicleSearchQuery query,
-        ApplicationDbContext db,
+        VehiclesDbContext db,
         CancellationToken ct)
     {
         var vehiclesQuery = db.Vehicles.AsQueryable();
@@ -90,7 +90,7 @@ public static class VehicleEndpoints
 
     static async Task<Results<Ok<VehicleDetailDto>, NotFound>> GetVehicleById(
         int id,
-        ApplicationDbContext db,
+        VehiclesDbContext db,
         CancellationToken ct)
     {
         var vehicle = await db.Vehicles

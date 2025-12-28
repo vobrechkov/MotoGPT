@@ -1,8 +1,16 @@
 <Solution>
-  <Project Path="src\MotoGPT.AppHost\MotoGPT.AppHost.csproj" />
-  <Project Path="src\MotoGPT.ServiceDefaults\MotoGPT.ServiceDefaults.csproj" />
-  <Project Path="src\MotoGPT.Vehicles.Api\MotoGPT.Vehicles.Api.csproj" />
-  <Project Path="src\MotoGPT.Tests\MotoGPT.Tests.csproj" />
-  <Project Path="src\MotoGPT.UI.Web\MotoGPT.UI.Web.csproj" />
-  <Project Path="src\MotoGPT.Vehicles.Mcp\MotoGPT.Vehicles.Mcp.csproj" />
+  <Folder Name="/Solution Items/">
+    <File Path=".gitignore" />
+    <File Path="AGENTS.md" />
+    <File Path="README.md" />
+  </Folder>
+  <Folder Name="/src/">
+    <Project Path="src/MotoGPT.MigrationService/MotoGPT.MigrationService.csproj" />
+    <Project Path="src\MotoGPT.AppHost\MotoGPT.AppHost.csproj" />
+    <Project Path="src\MotoGPT.ServiceDefaults\MotoGPT.ServiceDefaults.csproj" />
+    <Project Path="src\MotoGPT.Vehicles.Api\MotoGPT.Vehicles.Api.csproj" />
+    <Project Path="src/MotoGPT.Tests/MotoGPT.Tests.csproj" />
+    <Project Path="src/MotoGPT.UI.Web/MotoGPT.UI.Web.csproj" />
+    <Project Path="src/MotoGPT.Vehicles.Mcp/MotoGPT.Vehicles.Mcp.csproj" />
+    </Folder>
 </Solution>

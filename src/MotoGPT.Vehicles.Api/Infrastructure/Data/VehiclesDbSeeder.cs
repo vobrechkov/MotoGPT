@@ -3,11 +3,12 @@ using MotoGPT.Vehicles.Api.Features.Vehicles;
 
 namespace MotoGPT.Vehicles.Api.Infrastructure.Data;
 
-public static class DbSeeder
+public static class VehiclesDbSeeder
 {
-    public static async Task SeedAsync(ApplicationDbContext context)
+    public static async Task SeedAsync(
+        VehiclesDbContext context, CancellationToken cancellationToken = default)
     {
-        if (await context.Vehicles.AnyAsync())
+        if (await context.Vehicles.AnyAsync(cancellationToken))
             return; // Already seeded
 
         var vehicles = new List<Vehicle>
@@ -169,7 +170,7 @@ public static class DbSeeder
             }
         };
 
-        await context.Vehicles.AddRangeAsync(vehicles);
-        await context.SaveChangesAsync();
+        await context.Vehicles.AddRangeAsync(vehicles, cancellationToken);
+        await context.SaveChangesAsync(cancellationToken);
     }
 }

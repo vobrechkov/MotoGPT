@@ -4,7 +4,7 @@ using MotoGPT.Vehicles.Api.Features.Reservations;
 
 namespace MotoGPT.Vehicles.Api.Infrastructure.Data;
 
-public class ApplicationDbContext(DbContextOptions<ApplicationDbContext> options)
+public class VehiclesDbContext(DbContextOptions<VehiclesDbContext> options)
     : DbContext(options)
 {
     public DbSet<Vehicle> Vehicles => Set<Vehicle>();
@@ -12,6 +12,6 @@ public class ApplicationDbContext(DbContextOptions<ApplicationDbContext> options
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
-        modelBuilder.ApplyConfigurationsFromAssembly(typeof(ApplicationDbContext).Assembly);
+        modelBuilder.ApplyConfigurationsFromAssembly(typeof(VehiclesDbContext).Assembly);
     }
 }

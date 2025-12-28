@@ -11,7 +11,7 @@ using Npgsql.EntityFrameworkCore.PostgreSQL.Metadata;
 
 namespace MotoGPT.Vehicles.Api.Migrations
 {
-    [DbContext(typeof(ApplicationDbContext))]
+    [DbContext(typeof(VehiclesDbContext))]
     [Migration("20251228024103_InitialCreate")]
     partial class InitialCreate
     {

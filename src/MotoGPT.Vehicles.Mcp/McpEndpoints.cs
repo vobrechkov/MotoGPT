@@ -10,14 +10,6 @@ public static class McpEndpoints
 {
     public static async Task HandleSseConnection(HttpContext context, McpSessionManager sessions, ILogger<McpSessionManager> logger)
     {
-        if (HttpMethods.Options.Equals(context.Request.Method, StringComparison.OrdinalIgnoreCase))
-        {
-            ApplyCors(context.Response);
-            context.Response.StatusCode = StatusCodes.Status204NoContent;
-            return;
-        }
-
-        ApplyCors(context.Response);
         context.Response.Headers.Append("Cache-Control", "no-cache");
         context.Response.Headers.Append("Content-Type", "text/event-stream");
 
@@ -39,15 +31,6 @@ public static class McpEndpoints
 
     public static async Task HandleMessagePost(HttpContext context, McpSessionManager sessions, ILogger<McpSessionManager> logger)
     {
-        if (HttpMethods.Options.Equals(context.Request.Method, StringComparison.OrdinalIgnoreCase))
-        {
-            ApplyCors(context.Response);
-            context.Response.StatusCode = StatusCodes.Status204NoContent;
-            return;
-        }
-
-        ApplyCors(context.Response);
-
         var sessionId = context.Request.Query["sessionId"].ToString();
         if (string.IsNullOrWhiteSpace(sessionId))
         {
@@ -88,12 +71,5 @@ public static class McpEndpoints
         }
 
         context.Response.StatusCode = StatusCodes.Status202Accepted;
-    }
-
-    private static void ApplyCors(HttpResponse response)
-    {
-        response.Headers.AccessControlAllowOrigin = "https://web-sandbox.oaiusercontent.com";
-        response.Headers.AccessControlAllowMethods = "GET, POST, OPTIONS";
-        response.Headers.AccessControlAllowHeaders = "content-type";
     }
 }

@@ -31,7 +31,7 @@ public static class ReservationEndpoints
 
     static async Task<Results<Created<ReservationDto>, BadRequest<string>, NotFound>> CreateReservation(
         CreateReservationRequest request,
-        ApplicationDbContext db,
+        VehiclesDbContext db,
         CancellationToken ct)
     {
         // Check vehicle exists and is available
@@ -99,7 +99,7 @@ public static class ReservationEndpoints
 
     static async Task<Results<Ok<ReservationDto>, NotFound>> GetReservationById(
         int id,
-        ApplicationDbContext db,
+        VehiclesDbContext db,
         CancellationToken ct)
     {
         var reservation = await db.Reservations
@@ -128,7 +128,7 @@ public static class ReservationEndpoints
 
     static async Task<Results<Ok<ReservationDto>, NotFound, BadRequest<string>>> CancelReservation(
         int id,
-        ApplicationDbContext db,
+        VehiclesDbContext db,
         CancellationToken ct)
     {
         var reservation = await db.Reservations

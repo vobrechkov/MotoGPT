@@ -14,8 +14,9 @@
   </ItemGroup>
 
   <ItemGroup>
+    <ProjectReference Include="../MotoGPT.MigrationService/MotoGPT.MigrationService.csproj" />
     <ProjectReference Include="../MotoGPT.Vehicles.Mcp/MotoGPT.Vehicles.Mcp.csproj" />
-    <ProjectReference Include="..\MotoGPT.Vehicles.Api\MotoGPT.Vehicles.Api.csproj" />
+    <ProjectReference Include="../MotoGPT.Vehicles.Api/MotoGPT.Vehicles.Api.csproj" />
   </ItemGroup>
 
 </Project>

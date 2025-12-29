@@ -1,6 +1,7 @@
-using MotoGPT.Vehicles.Mcp.Models;
 using System.Text;
 using System.Text.Json;
+using System.Globalization;
+using MotoGPT.Vehicles.Mcp.Models;
 
 namespace MotoGPT.Vehicles.Mcp;
 
@@ -138,12 +139,12 @@ public sealed class VehiclesApiClient
 
         if (request.MinDailyRate.HasValue)
         {
-            parameters.Add($"minDailyRate={request.MinDailyRate.Value}");
+            parameters.Add($"minDailyRate={request.MinDailyRate.Value.ToString(CultureInfo.InvariantCulture)}");
         }
 
         if (request.MaxDailyRate.HasValue)
         {
-            parameters.Add($"maxDailyRate={request.MaxDailyRate.Value}");
+            parameters.Add($"maxDailyRate={request.MaxDailyRate.Value.ToString(CultureInfo.InvariantCulture)}");
         }
 
         if (!string.IsNullOrWhiteSpace(request.Make))
@@ -154,6 +155,17 @@ public sealed class VehiclesApiClient
         if (!string.IsNullOrWhiteSpace(request.Location))
         {
             parameters.Add($"location={Uri.EscapeDataString(request.Location)}");
+        }
+
+        if (request.Latitude.HasValue && request.Longitude.HasValue)
+        {
+            parameters.Add($"latitude={request.Latitude.Value.ToString(CultureInfo.InvariantCulture)}");
+            parameters.Add($"longitude={request.Longitude.Value.ToString(CultureInfo.InvariantCulture)}");
+
+            if (request.RadiusKm.HasValue)
+            {
+                parameters.Add($"radiusKm={request.RadiusKm.Value.ToString(CultureInfo.InvariantCulture)}");
+            }
         }
 
         return parameters.Count == 0

@@ -25,7 +25,7 @@ public sealed class VehicleTools
     [McpMeta("openai/widgetAccessible", true)]
     [McpMeta("openai/toolInvocation/invoking", "Searching vehicles")]
     [McpMeta("openai/toolInvocation/invoked", "Vehicle results")]
-    [Description("Search for available motorcycles and vehicles for test drives. Returns a list of vehicles matching the criteria.")]
+    [Description("Search for available motorcycles and vehicles for test drives, optionally filtered by price, category, and proximity to a provided latitude/longitude.")]
     public static async Task<CallToolResult> SearchVehicles(
         VehiclesApiClient apiClient,
         [Description("Vehicle category to filter by")] VehicleCategory? category = null,
@@ -33,6 +33,9 @@ public sealed class VehicleTools
         [Description("Maximum daily rental rate in dollars")] decimal? maxDailyRate = null,
         [Description("Vehicle manufacturer (e.g., Yamaha, Honda, Kawasaki, Harley-Davidson, BMW)")] string? make = null,
         [Description("Location/city (e.g., San Jose, San Francisco, Los Angeles)")] string? location = null,
+        [Description("Latitude for proximity search (decimal degrees)")] double? latitude = null,
+        [Description("Longitude for proximity search (decimal degrees)")] double? longitude = null,
+        [Description("Search radius in kilometers (defaults to 50km when using coordinates)")] double? radiusKm = null,
         CancellationToken cancellationToken = default)
     {
         var result = await apiClient.SearchVehiclesAsync(
@@ -42,7 +45,10 @@ public sealed class VehicleTools
                 MinDailyRate = minDailyRate,
                 MaxDailyRate = maxDailyRate,
                 Make = make,
-                Location = location
+                Location = location,
+                Latitude = latitude,
+                Longitude = longitude,
+                RadiusKm = radiusKm
             },
             cancellationToken);
 
@@ -58,7 +64,7 @@ public sealed class VehicleTools
             totalCount = result.Data.TotalCount,
             page = result.Data.Page,
             totalPages = result.Data.TotalPages,
-            query = new { category, minDailyRate, maxDailyRate, make, location },
+            query = new { category, minDailyRate, maxDailyRate, make, location, latitude, longitude, radiusKm },
             message = summary
         };
 
@@ -186,6 +192,9 @@ public sealed class VehicleTools
             vehicle.DailyRate,
             vehicle.Color,
             vehicle.Location,
+            vehicle.Latitude,
+            vehicle.Longitude,
+            vehicle.DistanceKm,
             vehicle.ImageUrl,
             vehicle.Description,
             vehicle.IsAvailable

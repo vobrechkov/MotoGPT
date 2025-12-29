@@ -27,6 +27,8 @@ public class Vehicle
 
     // Location
     public string Location { get; set; } = string.Empty; // City/Branch
+    public double? Latitude { get; set; }
+    public double? Longitude { get; set; }
 
     // Audit
     public DateTime CreatedAt { get; set; }

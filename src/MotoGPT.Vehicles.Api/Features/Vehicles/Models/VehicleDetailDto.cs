@@ -15,6 +15,8 @@ public record VehicleDetailDto
     public bool IsAvailable { get; init; }
     public string Color { get; init; } = string.Empty;
     public string Location { get; init; } = string.Empty;
+    public double? Latitude { get; init; }
+    public double? Longitude { get; init; }
     public string? ImageUrl { get; init; }
     public string? Description { get; init; }
 }

@@ -31,7 +31,11 @@ await build({
   },
 });
 
+// Read both JavaScript and CSS files
 const scriptContents = await fs.promises.readFile(bundlePath, "utf8");
+const cssPath = path.join(assetsDir, "vehicle-widget.css");
+const cssContents = await fs.promises.readFile(cssPath, "utf8");
+
 const html = `<!doctype html>
 <html lang="en" data-theme="light">
 <head>
@@ -39,8 +43,7 @@ const html = `<!doctype html>
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>MotoGPT Vehicle Finder</title>
   <style>
-    :root { color-scheme: light; }
-    body { margin: 0; font-family: var(--font-sans, "Inter", system-ui, -apple-system, "Segoe UI", sans-serif); background: radial-gradient(circle at 10% 20%, #f6f9ff 0, #ffffff 40%), radial-gradient(circle at 90% 10%, #f1f5f9 0, #ffffff 35%); }
+${cssContents}
   </style>
 </head>
 <body>

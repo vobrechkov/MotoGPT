@@ -26,6 +26,8 @@ public class GetVehicleByIdHandler(VehiclesDbContext db) : IHandler<int, Vehicle
                 IsAvailable = v.IsAvailable,
                 Color = v.Color,
                 Location = v.Location,
+                Latitude = v.Latitude,
+                Longitude = v.Longitude,
                 ImageUrl = v.ImageUrl,
                 Description = v.Description
             })

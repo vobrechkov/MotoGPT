@@ -11,13 +11,7 @@ import { useWidgetState } from "./use-widget-state";
 import type { UnknownObject } from "./types";
 import "./styles.css";
 
-const DEFAULT_FORM = {
-  customerName: "",
-  customerEmail: "",
-  customerPhone: "",
-  startDate: "",
-  endDate: "",
-};
+const DEFAULT_RADIUS_KM = 50;
 
 type Vehicle = {
   id: number;
@@ -29,6 +23,9 @@ type Vehicle = {
   dailyRate?: number;
   color?: string;
   location?: string;
+  latitude?: number | null;
+  longitude?: number | null;
+  distanceKm?: number | null;
   imageUrl?: string | null;
   description?: string;
   isAvailable?: boolean;
@@ -40,6 +37,9 @@ type SearchQuery = {
   maxDailyRate?: number;
   make?: string;
   location?: string;
+  latitude?: number;
+  longitude?: number;
+  radiusKm?: number;
 };
 
 type Reservation = {
@@ -71,9 +71,16 @@ type WidgetState = {
   totalPages?: number;
   query?: SearchQuery | null;
   selectedVehicleId?: number | null;
-  form?: typeof DEFAULT_FORM;
   lastReservation?: Reservation | null;
 };
+
+type Coordinates = {
+  latitude: number;
+  longitude: number;
+  accuracy?: number;
+};
+
+type LocationStatus = "idle" | "requesting" | "granted" | "denied" | "unavailable" | "error";
 
 function formatMoney(value?: number, locale?: string) {
   if (value == null || Number.isNaN(value)) return "—";
@@ -87,36 +94,72 @@ function formatDate(value?: string, locale?: string) {
   return date.toLocaleDateString(locale || undefined, { month: "short", day: "numeric", year: "numeric" });
 }
 
-function VehicleCard({ vehicle, selected, onSelect }: { vehicle: Vehicle; selected: boolean; onSelect: (id: number) => void }) {
+function formatDistance(value?: number | null) {
+  if (value == null || Number.isNaN(value)) return null;
+  return `${value.toFixed(1)} km away`;
+}
+
+function VehicleCard({
+  vehicle,
+  selected,
+  onSelect,
+  onBookNow
+}: {
+  vehicle: Vehicle;
+  selected: boolean;
+  onSelect: (id: number) => void;
+  onBookNow: (vehicle: Vehicle) => void;
+}) {
+  const distanceLabel = formatDistance(vehicle.distanceKm ?? undefined);
   const ribbon = vehicle.isAvailable ? "Available" : "Not available";
   return (
     <article className={`vehicle-card ${selected ? "selected" : ""}`} onClick={() => onSelect(vehicle.id)}>
-      <div className="title">
-        <div>
-          <div className="kicker">{vehicle.category ?? "Motorcycle"}</div>
-          <h3>
-            {vehicle.year} {vehicle.make} {vehicle.model}
-          </h3>
-        </div>
-        <div className="price">{formatMoney(vehicle.dailyRate)}/day</div>
-      </div>
-      <div className="meta-row">
-        <Badge color={vehicle.isAvailable ? "success" : "danger"} variant="soft">{ribbon}</Badge>
-        {vehicle.location ? <Badge variant="soft">{vehicle.location}</Badge> : null}
-        {vehicle.engineSize ? <Badge variant="soft">{vehicle.engineSize}cc</Badge> : null}
-        {vehicle.color ? <Badge variant="soft">{vehicle.color}</Badge> : null}
-      </div>
-      <div>
+      <div className="vehicle-card-image">
         <Image
           src={vehicle.imageUrl || undefined}
           alt={`${vehicle.year} ${vehicle.make} ${vehicle.model}`}
-          aspectRatio="16/9"
-          radius="xl"
-          fallback={<ShimmerText width="80%" />}
+          aspectRatio="4/3"
+          radius="lg"
+          fallback={<ShimmerText>Loading...</ShimmerText>}
           className="w-full"
         />
+        <div className="availability-badge">
+          <Badge color={vehicle.isAvailable ? "success" : "danger"} variant="solid">
+            {ribbon}
+          </Badge>
+        </div>
       </div>
-      {vehicle.description ? <p className="description">{vehicle.description}</p> : null}
+      <div className="vehicle-card-content">
+        <div className="kicker">{vehicle.category ?? "Motorcycle"}</div>
+        <div className="vehicle-card-header">
+          <h3 className="vehicle-card-title">
+            {vehicle.year} {vehicle.make} {vehicle.model}
+          </h3>
+          <div className="vehicle-card-price">
+            <span className="price-amount">{formatMoney(vehicle.dailyRate)}</span>
+            <span className="price-period">/day</span>
+          </div>
+        </div>
+        <div className="meta-row">
+          {distanceLabel ? <Badge variant="soft">{distanceLabel}</Badge> : null}
+          {vehicle.location ? <Badge variant="soft">{vehicle.location}</Badge> : null}
+          {vehicle.engineSize ? <Badge variant="soft">{vehicle.engineSize}cc</Badge> : null}
+          {vehicle.color ? <Badge variant="soft">{vehicle.color}</Badge> : null}
+        </div>
+        {vehicle.description ? <p className="description">{vehicle.description}</p> : null}
+        <Button
+          color="primary"
+          block
+          size="md"
+          onClick={(e) => {
+            e.stopPropagation();
+            onBookNow(vehicle);
+          }}
+          disabled={!vehicle.isAvailable}
+        >
+          {vehicle.isAvailable ? "Book Now" : "Not Available"}
+        </Button>
+      </div>
     </article>
   );
 }
@@ -143,13 +186,13 @@ function App() {
     vehicles: [],
     query: null,
     selectedVehicleId: null,
-    form: { ...DEFAULT_FORM },
     lastReservation: null,
   }));
-  const [filters, setFilters] = useState<SearchQuery>({});
+  const [filters, setFilters] = useState<SearchQuery>({ radiusKm: DEFAULT_RADIUS_KM });
   const [status, setStatus] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
-  const [submitting, setSubmitting] = useState(false);
+  const [userLocation, setUserLocation] = useState<Coordinates | null>(null);
+  const [locationStatus, setLocationStatus] = useState<LocationStatus>("idle");
 
   // Apply theme and display mode to root element
   useEffect(() => {
@@ -177,15 +220,14 @@ function App() {
         query: toolOutput.query ?? prev?.query ?? null,
         selectedVehicleId,
         lastReservation: toolOutput.reservation ?? prev?.lastReservation ?? null,
-        form: prev?.form ?? { ...DEFAULT_FORM },
       };
 
-      if (toolOutput.reservation) {
-        nextState.form = { ...DEFAULT_FORM };
-      }
-
       if (toolOutput.query) {
-        setFilters(toolOutput.query);
+        setFilters((prevFilters) => ({
+          ...prevFilters,
+          ...toolOutput.query,
+          radiusKm: toolOutput.query.radiusKm ?? prevFilters.radiusKm ?? DEFAULT_RADIUS_KM,
+        }));
       }
 
       if (toolOutput.message) {
@@ -201,68 +243,138 @@ function App() {
     return vehicles.find((v) => v.id === widgetState?.selectedVehicleId) ?? vehicles[0];
   }, [vehicles, widgetState?.selectedVehicleId]);
 
-  const form = widgetState?.form ?? { ...DEFAULT_FORM };
-
-  const handleFormChange = (key: keyof typeof DEFAULT_FORM, value: string) => {
-    setWidgetState((prev) => ({
-      ...prev,
-      form: { ...(prev?.form ?? DEFAULT_FORM), [key]: value },
-    }));
-  };
-
   const handleSelectVehicle = (id: number) => {
     setWidgetState((prev) => ({ ...prev, selectedVehicleId: id }));
   };
 
-  const handleRefreshSearch = async () => {
+  const handleRefreshSearch = async (overrideLocation?: { latitude: number; longitude: number; radiusKm?: number }) => {
     setStatus("Requesting fresh results...");
     setError(null);
+
+    const radiusInput = overrideLocation?.radiusKm ?? filters.radiusKm;
+    const radius = radiusInput && radiusInput > 0 ? radiusInput : DEFAULT_RADIUS_KM;
+    const locationToSend = overrideLocation
+      ?? (userLocation
+        ? { latitude: userLocation.latitude, longitude: userLocation.longitude, radiusKm: radius }
+        : (filters.latitude != null && filters.longitude != null
+            ? { latitude: filters.latitude, longitude: filters.longitude, radiusKm: filters.radiusKm ?? radius }
+            : null));
+
+    const payload: Record<string, unknown> = {
+      ...filters,
+      minDailyRate: filters.minDailyRate ? Number(filters.minDailyRate) : undefined,
+      maxDailyRate: filters.maxDailyRate ? Number(filters.maxDailyRate) : undefined,
+      radiusKm: radius,
+    };
+
+    if (locationToSend) {
+      payload.latitude = locationToSend.latitude;
+      payload.longitude = locationToSend.longitude;
+      payload.radiusKm = locationToSend.radiusKm ?? radius;
+    } else {
+      delete payload.latitude;
+      delete payload.longitude;
+    }
+
     try {
-      await window.openai?.callTool?.("search-vehicles", {
-        ...filters,
-        minDailyRate: filters.minDailyRate ? Number(filters.minDailyRate) : undefined,
-        maxDailyRate: filters.maxDailyRate ? Number(filters.maxDailyRate) : undefined,
-      });
+      await window.openai?.callTool?.("search-vehicles", payload);
     } catch (err) {
       setError(`Search failed: ${(err as Error).message}`);
     }
   };
 
-  const handleReserve = async () => {
-    setError(null);
-    setStatus(null);
-    if (!selectedVehicle) {
-      setError("Select a vehicle first");
-      return;
-    }
-
-    const payload = {
-      vehicleId: selectedVehicle.id,
-      customerName: form.customerName.trim(),
-      customerEmail: form.customerEmail.trim(),
-      customerPhone: form.customerPhone.trim(),
-      startDate: form.startDate,
-      endDate: form.endDate,
-    };
-
-    if (!payload.customerName || !payload.customerEmail || !payload.customerPhone || !payload.startDate || !payload.endDate) {
-      setError("Fill out all reservation fields");
-      return;
-    }
-
-    setSubmitting(true);
+  const handleBookNow = async (vehicle: Vehicle) => {
+    const message = `I want to book the ${vehicle.year} ${vehicle.make} ${vehicle.model} for a test ride.`;
     try {
-      await window.openai?.callTool?.("create-reservation", payload);
-      setStatus("Reservation requested. Waiting for confirmation...");
+      await window.openai?.sendFollowUpMessage?.({ prompt: message });
     } catch (err) {
-      setError(`Reservation failed: ${(err as Error).message}`);
-    } finally {
-      setSubmitting(false);
+      setError(`Failed to send booking request: ${(err as Error).message}`);
     }
+  };
+
+  const handleRequestLocation = () => {
+    if (typeof navigator === "undefined" || !navigator.geolocation) {
+      setLocationStatus("unavailable");
+      setError("Location services are not available in this browser.");
+      return;
+    }
+
+    setLocationStatus("requesting");
+    const radius = filters.radiusKm ?? DEFAULT_RADIUS_KM;
+
+    navigator.geolocation.getCurrentPosition(
+      async (position) => {
+        const coords: Coordinates = {
+          latitude: position.coords.latitude,
+          longitude: position.coords.longitude,
+          accuracy: position.coords.accuracy,
+        };
+
+        setUserLocation(coords);
+        setFilters((prev) => ({
+          ...prev,
+          latitude: coords.latitude,
+          longitude: coords.longitude,
+          radiusKm: prev.radiusKm ?? DEFAULT_RADIUS_KM,
+        }));
+        setLocationStatus("granted");
+        setStatus(`Using your location to find rides within ${Math.round(radius)} km.`);
+
+        try {
+          await window.openai?.sendFollowUpMessage?.({
+            prompt: `The user consented to share their location for MotoGPT searches. Coordinates: ${coords.latitude.toFixed(5)}, ${coords.longitude.toFixed(5)} (accuracy ±${Math.round(coords.accuracy ?? 0)}m). Use this for nearby vehicle searches within roughly ${Math.round(radius)} km.`,
+          });
+        } catch (err) {
+          setError(`Shared location but failed to notify chat: ${(err as Error).message}`);
+        }
+
+        await handleRefreshSearch({ latitude: coords.latitude, longitude: coords.longitude, radiusKm: radius });
+      },
+      (geoError) => {
+        if (geoError.code === 1) {
+          setLocationStatus("denied");
+          setStatus("Location permission denied. You can retry or type a city/ZIP instead.");
+        } else {
+          setLocationStatus("error");
+          setError(`Unable to get location: ${geoError.message}`);
+        }
+      },
+      { enableHighAccuracy: false, timeout: 10000, maximumAge: 300000 }
+    );
+  };
+
+  const handleClearLocation = () => {
+    setUserLocation(null);
+    setLocationStatus("idle");
+    setFilters((prev) => {
+      const { latitude: _lat, longitude: _lng, ...rest } = prev;
+      return { ...rest, radiusKm: prev.radiusKm && prev.radiusKm > 0 ? prev.radiusKm : DEFAULT_RADIUS_KM };
+    });
   };
 
   // Optimize layout based on display mode
   const isCompact = displayMode === "inline" || displayMode === "pip";
+
+  // Only show booking panel in fullscreen or when there's booking activity
+  const showBookingPanel = displayMode === "fullscreen" ||
+                           widgetState?.lastReservation ||
+                           (selectedVehicle && displayMode !== "inline");
+
+  const radiusKm = filters.radiusKm && filters.radiusKm > 0 ? filters.radiusKm : DEFAULT_RADIUS_KM;
+  const knownLatitude = typeof filters.latitude === "number" ? filters.latitude : null;
+  const knownLongitude = typeof filters.longitude === "number" ? filters.longitude : null;
+
+  const locationStatusText = (() => {
+    if (locationStatus === "requesting") return "Requesting permission to use your location...";
+    if (locationStatus === "granted" && userLocation) {
+      const accuracyText = userLocation.accuracy ? ` (±${Math.round(userLocation.accuracy)}m)` : "";
+      return `Using your current position${accuracyText} within ${Math.round(radiusKm)} km.`;
+    }
+    if (locationStatus === "denied") return "Permission denied. Use manual city/ZIP or retry sharing.";
+    if (locationStatus === "unavailable") return "Location services are unavailable in this browser.";
+    if (locationStatus === "error") return "We could not read your location. Try again or use a manual location.";
+    return "Share your location to prioritize nearby bikes, or enter a city/ZIP.";
+  })();
 
   return (
     <div className={`app-shell ${isCompact ? "compact" : ""}`}>
@@ -270,58 +382,115 @@ function App() {
         <section className="panel">
           <div className="panel-header">
             <h2>Available Vehicles</h2>
-            <div className="toolbar">
-              <div className="input-inline">
-                <Input
-                  placeholder="Make (e.g. Yamaha)"
-                  value={filters.make ?? ""}
-                  onChange={(e) => setFilters((prev) => ({ ...prev, make: e.target.value }))}
-                  size="sm"
-                  aria-label="Filter by make"
-                />
-                <Input
-                  placeholder="Location"
-                  value={filters.location ?? ""}
-                  onChange={(e) => setFilters((prev) => ({ ...prev, location: e.target.value }))}
-                  size="sm"
-                  aria-label="Filter by location"
-                />
-                <Select
-                  value={filters.category ?? ""}
-                  placeholder="Category"
-                  onChange={(option) => setFilters((prev) => ({ ...prev, category: option.value || undefined }))}
-                  size="sm"
-                  options={[
-                    { value: "", label: "All categories" },
-                    { value: "Sport", label: "Sport" },
-                    { value: "Cruiser", label: "Cruiser" },
-                    { value: "Touring", label: "Touring" },
-                    { value: "Adventure", label: "Adventure" },
-                    { value: "Standard", label: "Standard" },
-                    { value: "Scooter", label: "Scooter" },
-                  ]}
-                />
+            {vehicles.length === 0 && (
+              <div className="toolbar">
+                <div className="input-inline">
+                  <Input
+                    placeholder="Make (e.g. Yamaha)"
+                    value={filters.make ?? ""}
+                    onChange={(e) => setFilters((prev) => ({ ...prev, make: e.target.value }))}
+                    size="sm"
+                    aria-label="Filter by make"
+                  />
+                  <Input
+                    placeholder="Location"
+                    value={filters.location ?? ""}
+                    onChange={(e) => setFilters((prev) => ({ ...prev, location: e.target.value }))}
+                    size="sm"
+                    aria-label="Filter by location"
+                  />
+                  <Select
+                    value={filters.category ?? ""}
+                    placeholder="Category"
+                    onChange={(option) => setFilters((prev) => ({ ...prev, category: option.value || undefined }))}
+                    size="sm"
+                    options={[
+                      { value: "", label: "All categories" },
+                      { value: "Sport", label: "Sport" },
+                      { value: "Cruiser", label: "Cruiser" },
+                      { value: "Touring", label: "Touring" },
+                      { value: "Adventure", label: "Adventure" },
+                      { value: "Standard", label: "Standard" },
+                      { value: "Scooter", label: "Scooter" },
+                    ]}
+                  />
+                </div>
+                <div className="input-inline">
+                  <Input
+                    placeholder="Min rate"
+                    inputMode="numeric"
+                    size="sm"
+                    value={filters.minDailyRate?.toString() ?? ""}
+                    onChange={(e) => setFilters((prev) => ({ ...prev, minDailyRate: e.target.value ? Number(e.target.value) : undefined }))}
+                  />
+                  <Input
+                    placeholder="Max rate"
+                    inputMode="numeric"
+                    size="sm"
+                    value={filters.maxDailyRate?.toString() ?? ""}
+                    onChange={(e) => setFilters((prev) => ({ ...prev, maxDailyRate: e.target.value ? Number(e.target.value) : undefined }))}
+                  />
+                  <Button size="sm" color="primary" onClick={handleRefreshSearch} disabled={!window.openai?.callTool}>Refresh results</Button>
+                </div>
               </div>
-              <div className="input-inline">
-                <Input
-                  placeholder="Min rate"
-                  inputMode="numeric"
-                  size="sm"
-                  value={filters.minDailyRate?.toString() ?? ""}
-                  onChange={(e) => setFilters((prev) => ({ ...prev, minDailyRate: e.target.value ? Number(e.target.value) : undefined }))}
-                />
-                <Input
-                  placeholder="Max rate"
-                  inputMode="numeric"
-                  size="sm"
-                  value={filters.maxDailyRate?.toString() ?? ""}
-                  onChange={(e) => setFilters((prev) => ({ ...prev, maxDailyRate: e.target.value ? Number(e.target.value) : undefined }))}
-                />
-                <Button size="sm" color="primary" onClick={handleRefreshSearch} disabled={!window.openai?.callTool}>Refresh results</Button>
-              </div>
-            </div>
+            )}
           </div>
           <div className="panel-body">
+            <div className="location-card">
+              <div className="location-copy">
+                <div className="kicker">Location-aware search</div>
+                <p>Share your location to sort bikes by proximity, or type a city/ZIP. We only use it for this search.</p>
+                <div className={`location-status ${locationStatus}`}>
+                  <span>{locationStatusText}</span>
+                  {userLocation && (
+                    <span className="pill">
+                      {userLocation.latitude.toFixed(3)}, {userLocation.longitude.toFixed(3)}
+                    </span>
+                  )}
+                  {!userLocation && knownLatitude != null && knownLongitude != null && (
+                    <span className="pill">
+                      {knownLatitude.toFixed(3)}, {knownLongitude.toFixed(3)}
+                    </span>
+                  )}
+                </div>
+              </div>
+              <div className="location-actions">
+                <div className="location-buttons">
+                  <Button size="sm" color="primary" onClick={handleRequestLocation} disabled={locationStatus === "requesting"}>
+                    {locationStatus === "requesting" ? "Requesting..." : "Use my location"}
+                  </Button>
+                  {userLocation && (
+                    <Button size="sm" color="secondary" onClick={handleClearLocation}>
+                      Clear
+                    </Button>
+                  )}
+                </div>
+                <div className="location-inputs">
+                  <Input
+                    placeholder="City or ZIP"
+                    value={filters.location ?? ""}
+                    onChange={(e) => setFilters((prev) => ({ ...prev, location: e.target.value || undefined }))}
+                    size="sm"
+                    aria-label="Manual location"
+                  />
+                  <Input
+                    placeholder="Radius (km)"
+                    inputMode="numeric"
+                    size="sm"
+                    value={radiusKm ? radiusKm.toString() : ""}
+                    onChange={(e) => {
+                      const next = Number(e.target.value);
+                      setFilters((prev) => ({ ...prev, radiusKm: Number.isNaN(next) ? undefined : next }));
+                    }}
+                    aria-label="Radius in kilometers"
+                  />
+                  <Button size="sm" color="secondary" onClick={() => handleRefreshSearch()} disabled={!window.openai?.callTool}>
+                    Refresh
+                  </Button>
+                </div>
+              </div>
+            </div>
+
             {vehicles.length === 0 ? (
               <div className="muted">Ask for vehicles in chat or click Refresh to load options.</div>
             ) : (
@@ -332,6 +501,7 @@ function App() {
                     vehicle={vehicle}
                     selected={vehicle.id === selectedVehicle?.id}
                     onSelect={handleSelectVehicle}
+                    onBookNow={handleBookNow}
                   />
                 ))}
               </div>
@@ -339,75 +509,83 @@ function App() {
           </div>
         </section>
 
-        <section className="panel">
-          <div className="panel-header">
-            <div>
-              <p className="kicker">Reserve</p>
-              <h2>{selectedVehicle ? `${selectedVehicle.year} ${selectedVehicle.make} ${selectedVehicle.model}` : "Pick a vehicle"}</h2>
-              <p className="helper">Submit a reservation directly from ChatGPT. We'll confirm in the thread.</p>
+        {showBookingPanel && (
+          <section className="panel panel-booking">
+            <div className="panel-header">
+              <div>
+                <h2>Booking</h2>
+                <p className="helper">
+                  Select a vehicle and click "Book Now" to start your reservation.
+                </p>
+              </div>
             </div>
-          </div>
-          <div className="panel-body">
-            {error ? <div className="status-card" style={{ background: "#7f1d1d" }}>{error}</div> : null}
-            {widgetState?.lastReservation ? <ReservationSummary reservation={widgetState.lastReservation} /> : null}
+            <div className="panel-body">
+            {error && (
+              <div className="status-card error-card">
+                <strong>Error</strong>
+                <p className="small-note">{error}</p>
+              </div>
+            )}
 
-            <div className="form">
-              <div className="field">
-                <label htmlFor="customerName">Full name</label>
-                <Input
-                  id="customerName"
-                  placeholder="Jordan Lee"
-                  value={form.customerName}
-                  onChange={(e) => handleFormChange("customerName", e.target.value)}
-                />
+            {widgetState?.lastReservation && (
+              <div className="booking-confirmation">
+                <div className="confirmation-icon">✓</div>
+                <h3>Booking Confirmed!</h3>
+                <ReservationSummary reservation={widgetState.lastReservation} />
               </div>
-              <div className="field">
-                <label htmlFor="customerEmail">Email</label>
-                <Input
-                  id="customerEmail"
-                  type="email"
-                  placeholder="you@example.com"
-                  value={form.customerEmail}
-                  onChange={(e) => handleFormChange("customerEmail", e.target.value)}
-                />
-              </div>
-              <div className="field">
-                <label htmlFor="customerPhone">Phone</label>
-                <Input
-                  id="customerPhone"
-                  placeholder="+1 555 123 4567"
-                  value={form.customerPhone}
-                  onChange={(e) => handleFormChange("customerPhone", e.target.value)}
-                />
-              </div>
-              <div className="field" style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(140px, 1fr))", gap: 12 }}>
-                <div>
-                  <label htmlFor="startDate">Start date</label>
-                  <Input
-                    id="startDate"
-                    type="date"
-                    value={form.startDate}
-                    onChange={(e) => handleFormChange("startDate", e.target.value)}
-                  />
+            )}
+
+            {selectedVehicle && !widgetState?.lastReservation && (
+              <div className="vehicle-preview">
+                <h3>Selected Vehicle</h3>
+                <div className="preview-card">
+                  <div className="preview-image">
+                    {selectedVehicle.imageUrl ? (
+                      <img
+                        src={selectedVehicle.imageUrl}
+                        alt={`${selectedVehicle.year} ${selectedVehicle.make} ${selectedVehicle.model}`}
+                        className="preview-img"
+                      />
+                    ) : (
+                      <div className="preview-img-placeholder">
+                        <ShimmerText>Loading...</ShimmerText>
+                      </div>
+                    )}
+                  </div>
+                  <div className="preview-details">
+                    <p className="kicker">{selectedVehicle.category ?? "Motorcycle"}</p>
+                    <h4>
+                      {selectedVehicle.year} {selectedVehicle.make} {selectedVehicle.model}
+                    </h4>
+                    <div className="preview-meta">
+                      <span>{formatMoney(selectedVehicle.dailyRate)}/day</span>
+                      {selectedVehicle.location && <span> • {selectedVehicle.location}</span>}
+                      {selectedVehicle.distanceKm != null && <span> • {formatDistance(selectedVehicle.distanceKm)}</span>}
+                    </div>
+                  </div>
                 </div>
-                <div>
-                  <label htmlFor="endDate">End date</label>
-                  <Input
-                    id="endDate"
-                    type="date"
-                    value={form.endDate}
-                    onChange={(e) => handleFormChange("endDate", e.target.value)}
-                  />
+                <div className="instruction-card">
+                  <p>Click "Book Now" on the vehicle card to start your reservation through ChatGPT.</p>
                 </div>
               </div>
-              <Button color="primary" block onClick={handleReserve} loading={submitting} disabled={!selectedVehicle}>
-                Reserve this ride
-              </Button>
-              <p className="helper">We call the MotoGPT reservation tool behind the scenes. You will see confirmation inline.</p>
-              {status ? <div className="muted">{status}</div> : null}
-            </div>
+            )}
+
+            {!selectedVehicle && !widgetState?.lastReservation && (
+              <div className="empty-state">
+                <div className="empty-icon">🏍️</div>
+                <h3>No Vehicle Selected</h3>
+                <p>Browse available vehicles on the left and click to select one.</p>
+              </div>
+            )}
+
+            {status && (
+              <div className="status-card info-card">
+                <p>{status}</p>
+              </div>
+            )}
           </div>
         </section>
+        )}
       </div>
     </div>
   );

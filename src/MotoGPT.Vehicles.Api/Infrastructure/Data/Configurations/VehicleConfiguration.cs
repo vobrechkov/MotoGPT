@@ -44,11 +44,16 @@ public class VehicleConfiguration : IEntityTypeConfiguration<Vehicle>
         builder.Property(v => v.Location)
             .HasMaxLength(100);
 
+        builder.Property(v => v.Latitude);
+        builder.Property(v => v.Longitude);
+
         builder.HasIndex(v => v.Vin)
             .IsUnique();
 
         builder.HasIndex(v => v.Category);
 
         builder.HasIndex(v => v.IsAvailable);
+
+        builder.HasIndex(v => new { v.Latitude, v.Longitude });
     }
 }

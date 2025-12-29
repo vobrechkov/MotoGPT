@@ -17,6 +17,9 @@ public sealed record VehicleSearchRequest
     public decimal? MaxDailyRate { get; init; }
     public string? Make { get; init; }
     public string? Location { get; init; }
+    public double? Latitude { get; init; }
+    public double? Longitude { get; init; }
+    public double? RadiusKm { get; init; }
 }
 
 public sealed record VehicleSearchResponse
@@ -40,6 +43,9 @@ public sealed record VehicleSummary
     public bool IsAvailable { get; init; }
     public string Color { get; init; } = string.Empty;
     public string Location { get; init; } = string.Empty;
+    public double? Latitude { get; init; }
+    public double? Longitude { get; init; }
+    public double? DistanceKm { get; init; }
     public string? ImageUrl { get; init; }
     public string? Description { get; init; }
 }
@@ -59,6 +65,8 @@ public sealed record VehicleDetail
     public bool IsAvailable { get; init; }
     public string Color { get; init; } = string.Empty;
     public string Location { get; init; } = string.Empty;
+    public double? Latitude { get; init; }
+    public double? Longitude { get; init; }
     public string? ImageUrl { get; init; }
     public string? Description { get; init; }
 }

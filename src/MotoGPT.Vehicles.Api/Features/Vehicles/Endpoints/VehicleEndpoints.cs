@@ -1,6 +1,7 @@
 using Microsoft.AspNetCore.Http.HttpResults;
 using MotoGPT.Vehicles.Api.Features.Vehicles.Handlers;
 using MotoGPT.Vehicles.Api.Features.Vehicles.Models;
+using MotoGPT.Vehicles.Api.Infrastructure.Filters;
 using MotoGPT.Vehicles.Api.Shared.Models;
 
 namespace MotoGPT.Vehicles.Api.Features.Vehicles.Endpoints;
@@ -14,7 +15,8 @@ public static class VehicleEndpoints
 
         group.MapGet("/", SearchVehicles)
             .WithName("SearchVehicles")
-            .WithSummary("Search for available vehicles");
+            .WithSummary("Search for available vehicles")
+            .AddEndpointFilter<ValidationFilter<VehicleSearchQuery>>();
 
         group.MapGet("/{id:int}", GetVehicleById)
             .WithName("GetVehicleById")

@@ -64,6 +64,35 @@ public class VehicleEndpointTests
     }
 
     [Fact]
+    public async Task SearchVehicles_WithCoordinates_PrioritizesNearbyResults()
+    {
+        var cancellationToken = TestContext.Current.CancellationToken;
+        var appHost = await DistributedApplicationTestingBuilder
+            .CreateAsync<Projects.MotoGPT_AppHost>(cancellationToken);
+
+        await using var app = await appHost.BuildAsync(cancellationToken);
+        await app.StartAsync(cancellationToken);
+
+        var httpClient = app.CreateHttpClient("apiservice");
+        await app.ResourceNotifications.WaitForResourceHealthyAsync("apiservice", cancellationToken);
+
+        var response = await httpClient.GetAsync("/api/vehicles?latitude=37.3382&longitude=-121.8863&radiusKm=120", cancellationToken);
+
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+
+        var content = await response.Content.ReadAsStringAsync(cancellationToken);
+        var result = JsonSerializer.Deserialize<PagedResult<VehicleDto>>(content, new JsonSerializerOptions
+        {
+            PropertyNameCaseInsensitive = true
+        });
+
+        Assert.NotNull(result);
+        Assert.NotEmpty(result!.Items);
+        Assert.All(result.Items, v => Assert.True(v.DistanceKm == null || v.DistanceKm <= 120));
+        Assert.DoesNotContain(result.Items, v => v.Location == "Los Angeles, CA");
+    }
+
+    [Fact]
     public async Task GetVehicleById_ValidId_ReturnsVehicle()
     {
         var cancellationToken = TestContext.Current.CancellationToken;

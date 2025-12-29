@@ -26,6 +26,8 @@ public static class VehiclesDbSeeder
                 LicensePlate = "SPORT-001",
                 Color = "Racing Blue",
                 Location = "San Jose, CA",
+                Latitude = 37.338208,
+                Longitude = -121.886329,
                 Description = "Premium sport bike with 890cc CP3 engine",
                 IsAvailable = true,
                 CreatedAt = DateTime.UtcNow
@@ -42,6 +44,8 @@ public static class VehiclesDbSeeder
                 LicensePlate = "SPORT-002",
                 Color = "Lime Green",
                 Location = "San Jose, CA",
+                Latitude = 37.338208,
+                Longitude = -121.886329,
                 Description = "Entry-level sport bike, perfect for beginners",
                 IsAvailable = true,
                 CreatedAt = DateTime.UtcNow
@@ -60,6 +64,8 @@ public static class VehiclesDbSeeder
                 LicensePlate = "CRUIS-001",
                 Color = "Vivid Black",
                 Location = "San Francisco, CA",
+                Latitude = 37.7749,
+                Longitude = -122.4194,
                 Description = "Classic American cruiser with Milwaukee-Eight 114 engine",
                 IsAvailable = true,
                 CreatedAt = DateTime.UtcNow
@@ -76,6 +82,8 @@ public static class VehiclesDbSeeder
                 LicensePlate = "CRUIS-002",
                 Color = "Thunder Black",
                 Location = "San Francisco, CA",
+                Latitude = 37.7749,
+                Longitude = -122.4194,
                 Description = "Modern cruiser with legendary Indian styling",
                 IsAvailable = true,
                 CreatedAt = DateTime.UtcNow
@@ -94,6 +102,8 @@ public static class VehiclesDbSeeder
                 LicensePlate = "TOUR-001",
                 Color = "Alpine White",
                 Location = "Los Angeles, CA",
+                Latitude = 34.052235,
+                Longitude = -118.243683,
                 Description = "Premium adventure touring bike with ShiftCam technology",
                 IsAvailable = true,
                 CreatedAt = DateTime.UtcNow
@@ -112,6 +122,8 @@ public static class VehiclesDbSeeder
                 LicensePlate = "ADV-001",
                 Color = "Metallic Spark Black",
                 Location = "Oakland, CA",
+                Latitude = 37.8044,
+                Longitude = -122.2712,
                 Description = "Versatile adventure bike for mixed terrain",
                 IsAvailable = true,
                 CreatedAt = DateTime.UtcNow
@@ -130,6 +142,8 @@ public static class VehiclesDbSeeder
                 LicensePlate = "STD-001",
                 Color = "Ice Fluo",
                 Location = "San Jose, CA",
+                Latitude = 37.338208,
+                Longitude = -121.886329,
                 Description = "Lightweight naked bike with torquey CP2 engine",
                 IsAvailable = true,
                 CreatedAt = DateTime.UtcNow
@@ -146,6 +160,8 @@ public static class VehiclesDbSeeder
                 LicensePlate = "STD-002",
                 Color = "Ventura Storm",
                 Location = "Oakland, CA",
+                Latitude = 37.8044,
+                Longitude = -122.2712,
                 Description = "Retro standard bike with parallel twin engine",
                 IsAvailable = true,
                 CreatedAt = DateTime.UtcNow
@@ -164,6 +180,8 @@ public static class VehiclesDbSeeder
                 LicensePlate = "SCOOT-001",
                 Color = "Pearl Stallion Brown",
                 Location = "San Jose, CA",
+                Latitude = 37.338208,
+                Longitude = -121.886329,
                 Description = "Premium scooter with excellent fuel economy",
                 IsAvailable = true,
                 CreatedAt = DateTime.UtcNow

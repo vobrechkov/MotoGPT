@@ -123,10 +123,16 @@ namespace MotoGPT.Vehicles.Api.Migrations
                         .HasMaxLength(20)
                         .HasColumnType("character varying(20)");
 
+                    b.Property<double?>("Latitude")
+                        .HasColumnType("double precision");
+
                     b.Property<string>("Location")
                         .IsRequired()
                         .HasMaxLength(100)
                         .HasColumnType("character varying(100)");
+
+                    b.Property<double?>("Longitude")
+                        .HasColumnType("double precision");
 
                     b.Property<string>("Make")
                         .IsRequired()
@@ -157,6 +163,8 @@ namespace MotoGPT.Vehicles.Api.Migrations
                     b.HasKey("Id");
 
                     b.HasIndex("Category");
+
+                    b.HasIndex("Latitude", "Longitude");
 
                     b.HasIndex("IsAvailable");
 

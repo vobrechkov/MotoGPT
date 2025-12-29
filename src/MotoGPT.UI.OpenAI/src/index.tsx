@@ -289,17 +289,18 @@ function App() {
                 <Select
                   value={filters.category ?? ""}
                   placeholder="Category"
-                  onChange={(e) => setFilters((prev) => ({ ...prev, category: e.target.value || undefined }))}
+                  onChange={(option) => setFilters((prev) => ({ ...prev, category: option.value || undefined }))}
                   size="sm"
-                >
-                  <option value="">All categories</option>
-                  <option value="Sport">Sport</option>
-                  <option value="Cruiser">Cruiser</option>
-                  <option value="Touring">Touring</option>
-                  <option value="Adventure">Adventure</option>
-                  <option value="Standard">Standard</option>
-                  <option value="Scooter">Scooter</option>
-                </Select>
+                  options={[
+                    { value: "", label: "All categories" },
+                    { value: "Sport", label: "Sport" },
+                    { value: "Cruiser", label: "Cruiser" },
+                    { value: "Touring", label: "Touring" },
+                    { value: "Adventure", label: "Adventure" },
+                    { value: "Standard", label: "Standard" },
+                    { value: "Scooter", label: "Scooter" },
+                  ]}
+                />
               </div>
               <div className="input-inline">
                 <Input

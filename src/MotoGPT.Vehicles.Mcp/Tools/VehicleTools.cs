@@ -20,7 +20,12 @@ public sealed class VehicleTools
 
     private const string WidgetTemplateUri = WidgetResourceProvider.WidgetTemplateUri;
 
-    [McpServerTool(Name = "search-vehicles"), Description("Search for available motorcycles and vehicles for test drives. Returns a list of vehicles matching the criteria.")]
+    [McpServerTool(Name = "search-vehicles")]
+    [McpMeta("openai/outputTemplate", WidgetTemplateUri)]
+    [McpMeta("openai/widgetAccessible", true)]
+    [McpMeta("openai/toolInvocation/invoking", "Searching vehicles")]
+    [McpMeta("openai/toolInvocation/invoked", "Vehicle results")]
+    [Description("Search for available motorcycles and vehicles for test drives. Returns a list of vehicles matching the criteria.")]
     public static async Task<CallToolResult> SearchVehicles(
         VehiclesApiClient apiClient,
         [Description("Vehicle category to filter by")] VehicleCategory? category = null,
@@ -68,7 +73,12 @@ public sealed class VehicleTools
         };
     }
 
-    [McpServerTool(Name = "get-vehicle-details"), Description("Get detailed specifications and information about a specific vehicle by ID")]
+    [McpServerTool(Name = "get-vehicle-details")]
+    [McpMeta("openai/outputTemplate", WidgetTemplateUri)]
+    [McpMeta("openai/widgetAccessible", true)]
+    [McpMeta("openai/toolInvocation/invoking", "Fetching vehicle details")]
+    [McpMeta("openai/toolInvocation/invoked", "Vehicle details")]
+    [Description("Get detailed specifications and information about a specific vehicle by ID")]
     public static async Task<CallToolResult> GetVehicleDetails(
         VehiclesApiClient apiClient,
         [Description("The unique ID of the vehicle")] int vehicleId,
@@ -95,7 +105,12 @@ public sealed class VehicleTools
         };
     }
 
-    [McpServerTool(Name = "create-reservation"), Description("Create a test drive reservation for a vehicle. Books the vehicle for the specified dates.")]
+    [McpServerTool(Name = "create-reservation")]
+    [McpMeta("openai/outputTemplate", WidgetTemplateUri)]
+    [McpMeta("openai/widgetAccessible", true)]
+    [McpMeta("openai/toolInvocation/invoking", "Submitting reservation")]
+    [McpMeta("openai/toolInvocation/invoked", "Reservation confirmed")]
+    [Description("Create a test drive reservation for a vehicle. Books the vehicle for the specified dates.")]
     public static async Task<CallToolResult> CreateReservation(
         VehiclesApiClient apiClient,
         [Description("ID of the vehicle to reserve")] int vehicleId,

@@ -1,5 +1,6 @@
 using FluentValidation;
 using MotoGPT.Vehicles.Api.Infrastructure.Data;
+using MotoGPT.Vehicles.Api.Infrastructure.Extensions;
 using MotoGPT.Vehicles.Api.Features.Vehicles.Endpoints;
 using MotoGPT.Vehicles.Api.Features.Reservations.Endpoints;
 using Scalar.AspNetCore;
@@ -15,6 +16,7 @@ builder.AddNpgsqlDbContext<VehiclesDbContext>("vehicles-db");
 // Add services to the container
 builder.Services.AddProblemDetails();
 builder.Services.AddValidatorsFromAssemblyContaining<Program>();
+builder.Services.AddHandlers();
 
 // Configure OpenAPI with Scalar
 builder.Services.AddOpenApi();

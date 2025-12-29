@@ -4,7 +4,7 @@ using MotoGPT.Vehicles.Api.Infrastructure.Data;
 
 namespace MotoGPT.MigrationService;
 
-public class Worker(
+public class VehiclesDbWorker(
     IServiceProvider serviceProvider,
     IHostApplicationLifetime hostApplicationLifetime) : BackgroundService
 {

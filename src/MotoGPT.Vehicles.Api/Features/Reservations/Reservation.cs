@@ -1,3 +1,5 @@
+using MotoGPT.Vehicles.Api.Features.Vehicles;
+
 namespace MotoGPT.Vehicles.Api.Features.Reservations;
 
 public class Reservation
@@ -6,7 +8,7 @@ public class Reservation
 
     // Vehicle Reference
     public int VehicleId { get; set; }
-    public MotoGPT.Vehicles.Api.Features.Vehicles.Vehicle Vehicle { get; set; } = null!;
+    public Vehicle Vehicle { get; set; } = null!;
 
     // Customer Info (No auth for MVP - simple fields)
     public string CustomerName { get; set; } = string.Empty;

@@ -8,22 +8,13 @@ using ModelContextProtocol.Server;
 
 namespace MotoGPT.Vehicles.Mcp;
 
-public sealed class McpSessionManager
+public sealed class McpSessionManager(
+    IServiceProvider services,
+    IOptions<McpServerOptions> options,
+    ILoggerFactory loggerFactory)
 {
-    private readonly IServiceProvider _services;
-    private readonly McpServerOptions _options;
-    private readonly ILoggerFactory _loggerFactory;
+    private readonly McpServerOptions _options = options.Value;
     private readonly ConcurrentDictionary<string, McpSession> _sessions = new();
-
-    public McpSessionManager(
-        IServiceProvider services,
-        IOptions<McpServerOptions> options,
-        ILoggerFactory loggerFactory)
-    {
-        _services = services;
-        _options = options.Value;
-        _loggerFactory = loggerFactory;
-    }
 
     public bool TryGetSession(string sessionId, out McpSession session) => _sessions.TryGetValue(sessionId, out session!);
 
@@ -33,10 +24,10 @@ public sealed class McpSessionManager
         var messageEndpoint = $"{context.Request.PathBase}/mcp/messages?sessionId={sessionId}";
 
         var transport = new SseResponseStreamTransport(context.Response.Body, messageEndpoint, sessionId);
-        var scope = _services.CreateScope();
-        var server = McpServer.Create(transport, _options, _loggerFactory, scope.ServiceProvider);
+        var scope = services.CreateScope();
+        var server = McpServer.Create(transport, _options, loggerFactory, scope.ServiceProvider);
 
-        var session = new McpSession(sessionId, transport, server, scope, _loggerFactory.CreateLogger<McpSession>());
+        var session = new McpSession(sessionId, transport, server, scope, loggerFactory.CreateLogger<McpSession>());
         _sessions[sessionId] = session;
 
         context.Response.Headers.Append("X-MCP-Session-Id", sessionId);
@@ -65,27 +56,16 @@ public sealed class McpSessionManager
     }
 }
 
-public sealed class McpSession : IAsyncDisposable
+public sealed class McpSession(string sessionId, SseResponseStreamTransport transport, McpServer server, IServiceScope scope, ILogger logger) : IAsyncDisposable
 {
-    private readonly IServiceScope _scope;
-    private readonly ILogger _logger;
     private CancellationTokenSource? _cancellationSource;
     private Task? _runTask;
 
-    public McpSession(string sessionId, SseResponseStreamTransport transport, McpServer server, IServiceScope scope, ILogger logger)
-    {
-        SessionId = sessionId;
-        Transport = transport;
-        Server = server;
-        _scope = scope;
-        _logger = logger;
-    }
+    public string SessionId { get; } = sessionId;
 
-    public string SessionId { get; }
+    public McpServer Server { get; } = server;
 
-    public McpServer Server { get; }
-
-    public SseResponseStreamTransport Transport { get; }
+    public SseResponseStreamTransport Transport { get; } = transport;
 
     public Task Completion => _runTask ?? Task.CompletedTask;
 
@@ -95,7 +75,7 @@ public sealed class McpSession : IAsyncDisposable
         var token = _cancellationSource.Token;
 
         _runTask = Task.WhenAny(Server.RunAsync(token), Transport.RunAsync(token));
-        _runTask.ContinueWith(_ => _logger.LogDebug("MCP session {SessionId} completed", SessionId), TaskScheduler.Default);
+        _runTask.ContinueWith(_ => logger.LogDebug("MCP session {SessionId} completed", SessionId), TaskScheduler.Default);
     }
 
     public Task OnMessageReceivedAsync(JsonRpcMessage message, CancellationToken cancellationToken) =>
@@ -120,6 +100,6 @@ public sealed class McpSession : IAsyncDisposable
         await Server.DisposeAsync();
         await Transport.DisposeAsync();
         _cancellationSource?.Dispose();
-        _scope.Dispose();
+        scope.Dispose();
     }
 }

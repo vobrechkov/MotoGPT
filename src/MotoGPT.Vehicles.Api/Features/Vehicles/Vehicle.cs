@@ -33,7 +33,7 @@ public class Vehicle
     public DateTime? UpdatedAt { get; set; }
 
     // Navigation
-    public ICollection<MotoGPT.Vehicles.Api.Features.Reservations.Reservation> Reservations { get; set; } = new List<MotoGPT.Vehicles.Api.Features.Reservations.Reservation>();
+    public ICollection<Reservations.Reservation> Reservations { get; set; } = new List<Reservations.Reservation>();
 }
 
 public enum VehicleCategory

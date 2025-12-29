@@ -54,9 +54,12 @@ public sealed class WidgetResourceProvider
         ["openai/toolInvocation/invoking"] = "Loading MotoGPT UI",
         ["openai/toolInvocation/invoked"] = "MotoGPT UI ready",
         ["openai/widgetAccessible"] = true,
-        ["connect_domains"] = new JsonArray(),
-        ["resource_domains"] = new JsonArray(),
-        ["redirect_domains"] = new JsonArray { "developers.openai.com" },
+        ["openai/widgetCSP"] = new JsonObject
+        {
+            ["connect_domains"] = new JsonArray(),
+            ["resource_domains"] = new JsonArray(),
+            ["redirect_domains"] = new JsonArray { "developers.openai.com" }
+        }
     };
 
     private static string LoadWidgetHtml(string assetsDir)

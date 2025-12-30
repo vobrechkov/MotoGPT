@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useLayoutEffect, useMemo, useState } from "react";
 import { createRoot } from "react-dom/client";
 import { Badge } from "@openai/apps-sdk-ui/components/Badge";
 import { Button } from "@openai/apps-sdk-ui/components/Button";
@@ -99,6 +99,44 @@ function formatDistance(value?: number | null) {
   return `${value.toFixed(1)} km away`;
 }
 
+// Simple icon component using Unicode/emoji
+function Icon({ name }: { name: string }) {
+  const icons: Record<string, string> = {
+    engine: "⚙️",
+    location: "📍",
+    distance: "🗺️",
+    fuel: "⛽",
+    transmission: "🔧",
+    color: "🎨",
+    calendar: "📅",
+  };
+  return <span className="spec-badge-icon">{icons[name] || "•"}</span>;
+}
+
+// Generate rating based on vehicle category and price
+// This is a mock - could be replaced with real ratings from API
+function generateRating(vehicle: Vehicle): { score: number; label: string; reviews: number } {
+  // Higher-end categories and prices get better ratings
+  const categoryBonus = {
+    Sport: 0.5,
+    Touring: 0.4,
+    Adventure: 0.3,
+    Cruiser: 0.2,
+    Standard: 0.1,
+    Scooter: 0,
+  }[vehicle.category || "Standard"] || 0;
+
+  const priceBonus = (vehicle.dailyRate || 0) > 150 ? 0.3 : (vehicle.dailyRate || 0) > 100 ? 0.2 : 0.1;
+
+  const baseScore = 7.5 + categoryBonus + priceBonus + (Math.random() * 0.5);
+  const score = Math.min(9.9, Math.round(baseScore * 10) / 10);
+
+  const label = score >= 9 ? "Superb" : score >= 8.5 ? "Excellent" : score >= 8 ? "Very Good" : "Good";
+  const reviews = Math.floor(Math.random() * 200) + 50;
+
+  return { score, label, reviews };
+}
+
 function VehicleCard({
   vehicle,
   selected,
@@ -111,7 +149,8 @@ function VehicleCard({
   onBookNow: (vehicle: Vehicle) => void;
 }) {
   const distanceLabel = formatDistance(vehicle.distanceKm ?? undefined);
-  const ribbon = vehicle.isAvailable ? "Available" : "Not available";
+  const rating = generateRating(vehicle);
+
   return (
     <article className={`vehicle-card ${selected ? "selected" : ""}`} onClick={() => onSelect(vehicle.id)}>
       <div className="vehicle-card-image">
@@ -119,34 +158,88 @@ function VehicleCard({
           src={vehicle.imageUrl || undefined}
           alt={`${vehicle.year} ${vehicle.make} ${vehicle.model}`}
           aspectRatio="4/3"
-          radius="lg"
+          radius="none"
           fallback={<ShimmerText>Loading...</ShimmerText>}
           className="w-full"
         />
+
+        {/* Category badge - top left */}
+        {vehicle.category && (
+          <div className="category-badge">
+            {vehicle.category}
+          </div>
+        )}
+
+        {/* Availability badge - top right */}
         <div className="availability-badge">
           <Badge color={vehicle.isAvailable ? "success" : "danger"} variant="solid">
-            {ribbon}
+            {vehicle.isAvailable ? "Available" : "Not available"}
           </Badge>
         </div>
       </div>
+
       <div className="vehicle-card-content">
-        <div className="kicker">{vehicle.category ?? "Motorcycle"}</div>
+        {/* Rating badge */}
+        <div className="rating-badge">
+          <span className="rating-score">{rating.score}</span>
+          <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-start' }}>
+            <span className="rating-label">{rating.label}</span>
+            <span className="rating-label" style={{ opacity: 0.8, fontSize: '10px' }}>
+              {rating.reviews} reviews
+            </span>
+          </div>
+        </div>
+
+        {/* Title */}
         <div className="vehicle-card-header">
           <h3 className="vehicle-card-title">
             {vehicle.year} {vehicle.make} {vehicle.model}
           </h3>
-          <div className="vehicle-card-price">
+          {vehicle.location && (
+            <p className="vehicle-card-subtitle">
+              <Icon name="location" /> {vehicle.location}
+              {distanceLabel && ` • ${distanceLabel}`}
+            </p>
+          )}
+        </div>
+
+        {/* Specification badges */}
+        <div className="spec-badges">
+          {vehicle.engineSize && (
+            <div className="spec-badge">
+              <Icon name="engine" />
+              <span>{vehicle.engineSize}cc</span>
+            </div>
+          )}
+          {vehicle.color && (
+            <div className="spec-badge">
+              <Icon name="color" />
+              <span>{vehicle.color}</span>
+            </div>
+          )}
+          {distanceLabel && (
+            <div className="spec-badge">
+              <Icon name="distance" />
+              <span>{distanceLabel}</span>
+            </div>
+          )}
+        </div>
+
+        {/* Description */}
+        {vehicle.description && (
+          <p className="description">{vehicle.description}</p>
+        )}
+
+        {/* Price display */}
+        <div className="vehicle-card-price">
+          <span className="price-label">Price per day</span>
+          <div style={{ display: 'flex', alignItems: 'baseline', gap: '6px' }}>
             <span className="price-amount">{formatMoney(vehicle.dailyRate)}</span>
             <span className="price-period">/day</span>
           </div>
         </div>
-        <div className="meta-row">
-          {distanceLabel ? <Badge variant="soft">{distanceLabel}</Badge> : null}
-          {vehicle.location ? <Badge variant="soft">{vehicle.location}</Badge> : null}
-          {vehicle.engineSize ? <Badge variant="soft">{vehicle.engineSize}cc</Badge> : null}
-          {vehicle.color ? <Badge variant="soft">{vehicle.color}</Badge> : null}
-        </div>
-        {vehicle.description ? <p className="description">{vehicle.description}</p> : null}
+
+        {/* CTA Button */}
         <Button
           color="primary"
           block
@@ -157,7 +250,7 @@ function VehicleCard({
           }}
           disabled={!vehicle.isAvailable}
         >
-          {vehicle.isAvailable ? "Book Now" : "Not Available"}
+          {vehicle.isAvailable ? "Book Test Ride" : "Not Available"}
         </Button>
       </div>
     </article>
@@ -193,6 +286,7 @@ function App() {
   const [error, setError] = useState<string | null>(null);
   const [userLocation, setUserLocation] = useState<Coordinates | null>(null);
   const [locationStatus, setLocationStatus] = useState<LocationStatus>("idle");
+  const [isSearching, setIsSearching] = useState(true); // Start with loading state
 
   // Apply theme and display mode to root element
   useEffect(() => {
@@ -206,6 +300,8 @@ function App() {
 
   useEffect(() => {
     if (!toolOutput) return;
+
+    setIsSearching(false); // Clear loading state when results arrive
 
     setWidgetState((prev) => {
       const nextVehicles = toolOutput.vehicles ?? prev?.vehicles ?? [];
@@ -248,6 +344,7 @@ function App() {
   };
 
   const handleRefreshSearch = async (overrideLocation?: { latitude: number; longitude: number; radiusKm?: number }) => {
+    setIsSearching(true); // Start loading state
     setStatus("Requesting fresh results...");
     setError(null);
 
@@ -280,6 +377,7 @@ function App() {
       await window.openai?.callTool?.("search-vehicles", payload);
     } catch (err) {
       setError(`Search failed: ${(err as Error).message}`);
+      setIsSearching(false); // Clear loading state on error
     }
   };
 
@@ -364,6 +462,32 @@ function App() {
   const knownLatitude = typeof filters.latitude === "number" ? filters.latitude : null;
   const knownLongitude = typeof filters.longitude === "number" ? filters.longitude : null;
 
+  // Add an accessible title when the widget is rendered inside a Radix Dialog host (e.g., ChatGPT app modal)
+  useLayoutEffect(() => {
+    const root = document.getElementById("root");
+    const dialogEl = root?.closest('[role="dialog"]') as HTMLElement | null;
+    if (!dialogEl) return;
+
+    const titleId = dialogEl.getAttribute("aria-labelledby");
+    if (!titleId || document.getElementById(titleId)) return;
+
+    const hiddenTitle = document.createElement("h2");
+    hiddenTitle.id = titleId;
+    hiddenTitle.textContent = "MotoGPT vehicle search and booking";
+    hiddenTitle.style.position = "absolute";
+    hiddenTitle.style.width = "1px";
+    hiddenTitle.style.height = "1px";
+    hiddenTitle.style.padding = "0";
+    hiddenTitle.style.margin = "-1px";
+    hiddenTitle.style.overflow = "hidden";
+    hiddenTitle.style.clip = "rect(0, 0, 0, 0)";
+    hiddenTitle.style.whiteSpace = "nowrap";
+    hiddenTitle.style.border = "0";
+
+    dialogEl.prepend(hiddenTitle);
+    return () => hiddenTitle.remove();
+  }, []);
+
   const locationStatusText = (() => {
     if (locationStatus === "requesting") return "Requesting permission to use your location...";
     if (locationStatus === "granted" && userLocation) {
@@ -430,7 +554,9 @@ function App() {
                     value={filters.maxDailyRate?.toString() ?? ""}
                     onChange={(e) => setFilters((prev) => ({ ...prev, maxDailyRate: e.target.value ? Number(e.target.value) : undefined }))}
                   />
-                  <Button size="sm" color="primary" onClick={handleRefreshSearch} disabled={!window.openai?.callTool}>Refresh results</Button>
+                  <Button size="sm" color="primary" onClick={handleRefreshSearch} disabled={!window.openai?.callTool || isSearching}>
+                    {isSearching ? "Searching..." : "Refresh results"}
+                  </Button>
                 </div>
               </div>
             )}
@@ -491,8 +617,18 @@ function App() {
               </div>
             </div>
 
-            {vehicles.length === 0 ? (
-              <div className="muted">Ask for vehicles in chat or click Refresh to load options.</div>
+            {isSearching ? (
+              <div className="empty-state">
+                <div className="empty-icon">⏳</div>
+                <h3>Searching for vehicles...</h3>
+                <p>Finding the best rides for you</p>
+              </div>
+            ) : vehicles.length === 0 ? (
+              <div className="empty-state">
+                <div className="empty-icon">🏍️</div>
+                <h3>No results yet</h3>
+                <p>Ask for vehicles in chat or click Refresh to load options.</p>
+              </div>
             ) : (
               <div className="grid">
                 {vehicles.map((vehicle) => (
